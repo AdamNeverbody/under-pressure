@@ -1191,19 +1191,39 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     status(); if (S.paused) { show(); }
   }
   function show() {
+    var lay = S.glay && S.dark && plain();      /* the glow laid by the browser, as a layer of its own, when nothing is drawn over it and nothing reads the picture */
     vx.globalCompositeOperation = 'source-over'; vx.globalAlpha = 1; vx.drawImage(T, 0, 0);
     if (S.wear) { ground(); }
     if (S.land) { landscape(); }
     if (S.dark) {                                  /* a soft glow: the picture laid over itself, blurred */
       bx.globalCompositeOperation = 'copy'; bx.drawImage(T, 0, 0, B.width, B.height);
-      vx.globalCompositeOperation = 'lighter'; vx.globalAlpha = 0.55; vx.imageSmoothingEnabled = true; vx.drawImage(B, 0, 0, S.cw, S.ch);
+      if (!lay) { vx.globalCompositeOperation = 'lighter'; vx.globalAlpha = 0.55; vx.imageSmoothingEnabled = true; vx.drawImage(B, 0, 0, S.cw, S.ch); }
     }
+    if (S.glay && B.style.display !== (lay ? '' : 'none')) { B.style.display = lay ? '' : 'none'; }
     bubbles();
     if (S.follow >= 0) {                           /* mark the position the picture is read from */
       vx.globalCompositeOperation = 'source-over'; vx.globalAlpha = 0.9; vx.strokeStyle = S.ink; vx.lineWidth = Math.max(1, 1.5 * S.ps);
       vx.beginPath(); vx.arc(S.cw / 2, S.ch / 2, 9 * S.ps, 0, 6.2832); vx.stroke();
     }
     if (S.kal) { kaleido(); }
+  }
+  /* Two cheaper ways to draw the same dots, taken one at a time where the page would otherwise thin the crowd: first the glow laid by the
+     browser itself, as a layer of its own over the picture, then the dots' lines one pixel wide. Each stays for the visit. */
+  function plain() {      /* nothing is drawn over the glow just now, and nothing reads the picture as it is drawn */
+    var F = S.F;
+    return !S.kal && S.follow < 0 && !CLIP && !SAVE.rec && !S.printing && !(F.bub && F.bub.length) && !S.pops.length && !Object.keys(S.prior).length && !S.spells.length && !(F.wav && F.wav.length);
+  }
+  function easeOff() {      /* true when a cheaper way was taken, so the crowd is kept this time */
+    if (S.dark && !S.glay && window.CSS && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter')) {
+      B.style.pointerEvents = 'none'; B.style.mixBlendMode = 'plus-lighter'; B.style.opacity = '0.55'; B.style.display = 'none'; B.setAttribute('aria-hidden', 'true');
+      V.parentNode.insertBefore(B, V.nextSibling); S.glay = true; return true;      /* the shrunken picture itself, stretched over the picture by the browser, its light added at 0.55 */
+    }
+    if (!S.hair && tx.lineWidth > 1) { S.hair = true; return true; }
+    return false;
+  }
+  function whole() {      /* before the picture is read: the glow laid into it, as without the layer, until the next frame is drawn */
+    if (!S.glay || B.style.display === 'none') { return; }
+    vx.globalCompositeOperation = 'lighter'; vx.globalAlpha = 0.55; vx.imageSmoothingEnabled = true; vx.drawImage(B, 0, 0, S.cw, S.ch); B.style.display = 'none';
   }
   /* Visible light. Each character has a place in the spectrum, and motion can shift it: what approaches the place of reading turns blue, what recedes turns red. */
   function spectral(s, dim) {
@@ -1244,7 +1264,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     tx.globalCompositeOperation = S.dark ? 'difference' : 'lighter'; tx.fillRect(0, 0, S.cw, S.ch);
     tx.fillStyle = S.bg; tx.globalCompositeOperation = S.dark ? 'lighten' : 'darken'; tx.fillRect(0, 0, S.cw, S.ch);
     tx.globalCompositeOperation = S.dark ? 'lighter' : 'multiply'; tx.globalAlpha = (S.dark ? 0.5 : 0.4) * [1, 0.55, 0.3][S.faint || 0];
-    tx.lineWidth = Math.max(1, 1.15 * S.ps) * (S.zoom > 1 ? 1.7 : 1); tx.lineCap = 'round';
+    tx.lineWidth = Math.max(1, 1.15 * S.ps) * (S.zoom > 1 ? 1.7 : 1); tx.lineCap = 'round'; if (S.hair && tx.lineWidth > 1 && tx.globalAlpha * tx.lineWidth <= 1) { tx.globalAlpha *= tx.lineWidth; tx.lineWidth = 1; }      /* one pixel wide, once taken: far cheaper in some browsers, their light raised as many times as they were thinned; where one pixel cannot carry that much light (zoomed in, on a finer screen), drawn as before */
     var order = S.order, starts = S.starts, cols = S.cols, nb = NB;
     if (S.light) { shade(cx, cy); order = S.ord2; starts = S.st2; cols = S.spec; nb = NSB; }
     for (b = 0; b < nb; b++) {
@@ -1891,7 +1911,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   function still() {
     if (!canSave()) { say('Saving is not available in this view.', 3000); return; }
     if (!V.toBlob) { say('This browser can\u2019t save a picture.', 3000); return; }
-    V.toBlob(function (b) { if (b) { offer('temporary-agreements-' + stamp() + '.png', b); } else { say('This browser can\u2019t save a picture.', 3000); } }, 'image/png');
+    whole(); V.toBlob(function (b) { if (b) { offer('temporary-agreements-' + stamp() + '.png', b); } else { say('This browser can\u2019t save a picture.', 3000); } }, 'image/png');
   }
   /* Two ways to make a clip. One encodes each frame as it is drawn and writes an MP4 file. The other uses the browser's own recorder.
      Each fails in some browsers, so if one gives nothing the next press of R tries the other, and every failure says why. */
@@ -2025,7 +2045,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   function startRecorder() {                   /* true when a recording has begun */
     var i, rec = null, vs, as = null, withSound = false, sz = clipSize(), types;
     if (!window.MediaRecorder) { return false; }
-    SAVE.cv = document.createElement('canvas'); SAVE.cv.width = sz[0]; SAVE.cv.height = sz[1]; SAVE.cx = SAVE.cv.getContext('2d'); SAVE.cx.drawImage(V, 0, 0, sz[0], sz[1]);
+    whole(); SAVE.cv = document.createElement('canvas'); SAVE.cv.width = sz[0]; SAVE.cv.height = sz[1]; SAVE.cx = SAVE.cv.getContext('2d'); SAVE.cx.drawImage(V, 0, 0, sz[0], sz[1]);
     try { vs = SAVE.cv.captureStream(30); } catch (e0) { return false; }
     if (A.on && A.ctx && A.comp && window.MediaStream && A.ctx.createMediaStreamDestination) {              /* with sound on, the clip carries the sound as well */
       try { SAVE.dest = A.ctx.createMediaStreamDestination(); A.comp.connect(SAVE.dest); as = SAVE.dest.stream.getAudioTracks(); } catch (e) { SAVE.dest = null; as = null; }
@@ -2236,7 +2256,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     if (S.frames % 12 === 0) { status(); }
     S.frames += 1; if (real > 0.026) { S.slow += 1; }
     if (S.frames >= 90) {
-      if (S.slow > 50 && S.F.n > 3000) { crowd(Math.round(S.F.n * 0.75)); if ((!card || card.className === 'gone') && (!hint.textContent || hint.className || /^(Thinned the crowd to )?[\d,]+ dots/.test(hint.textContent))) { say('Thinned the crowd to ' + num(S.F.n) + ' dots so the picture keeps up.', 4000); } }      /* said only when the message line is free, or only names a count of dots; the dots' tag shows it anyway */
+      if (S.slow > 50 && S.F.n > 3000 && !easeOff()) { crowd(Math.round(S.F.n * 0.75)); if ((!card || card.className === 'gone') && (!hint.textContent || hint.className || /^(Thinned the crowd to )?[\d,]+ dots/.test(hint.textContent))) { say('Thinned the crowd to ' + num(S.F.n) + ' dots so the picture keeps up.', 4000); } }      /* said only when the message line is free, or only names a count of dots; the dots' tag shows it anyway */
       S.frames = 0; S.slow = 0;
     }
     S.raf = requestAnimationFrame(tick);
@@ -2277,6 +2297,8 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
 
   window.addEventListener('resize', size); window.addEventListener('resize', fitPanels);
   window.addEventListener('resize', function () { clearMarks(); });
+  window.addEventListener('beforeprint', function () { S.printing = true; whole(); });      /* a printed page cannot add one layer's light onto another: while the page is printed, the glow is laid into the picture itself */
+  window.addEventListener('afterprint', function () { S.printing = false; });
   document.addEventListener('visibilitychange', function () { if (A.ctx) { if (document.hidden) { A.ctx.suspend(); } else if (A.on) { A.ctx.resume(); } } go(); });
   V.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
   /* The fingers (or the mouse) pressing on the picture, the newest last. The press follows the newest; when it lifts, the one before takes
