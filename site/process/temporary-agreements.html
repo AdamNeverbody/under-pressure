@@ -256,8 +256,9 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     <li data-g="time" class="r"><button type="button" class="nm" data-k="ArrowRight"><b>Step</b><span class="k"><kbd>→</kbd></span></button><p class="d">While paused, move it on by a moment.</p></li>
     <li data-g="time" class="r"><button type="button" class="nm" data-k="s" data-s="slow" aria-pressed="false"><b>Slow</b><span class="k"><kbd>S</kbd></span></button><p class="d">A quarter of the speed, or back to full speed.</p></li>
     <li data-g="dots" class="r"><h3>The dots</h3><div class="nm"><b>How many</b><span class="v" data-s="v:n"></span><span class="two"><button type="button" data-k="fewer">Fewer</button><button type="button" data-k="more">More</button></span><span class="k"><kbd>1</kbd> to <kbd>5</kbd></span></div><p class="d">4,000, 9,000, 16,000, 24,000 or 32,000 dots. If the picture can’t keep up, it thins the crowd by itself.</p></li>
-    <li data-g="dots" class="r"><div class="nm"><b>Room</b><span class="v" data-s="v:room"></span><span class="two"><button type="button" data-k=",">Less</button><button type="button" data-k=".">More</button></span><span class="k">Scroll, or <kbd>,</kbd> and <kbd>.</kbd></span></div><p class="d">How much space each dot keeps around itself before it presses others away, in five steps: a quarter, half, as it began, twice and four times. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest" hidden>Less room packs the clumps into tight knots; more spreads the dots out until the clumps fade. It takes a few seconds to show.</div></li>
+    <li data-g="dots" class="r"><div class="nm"><b>Room</b><span class="v" data-s="v:room"></span><span class="two"><button type="button" data-k=",">Less</button><button type="button" data-k=".">More</button></span><span class="k">Scroll, or <kbd>,</kbd> and <kbd>.</kbd></span></div><p class="d">How much space each dot keeps around itself before it presses others away, in eight steps: a ninth, a seventh, a quarter, a third, half, as it began, twice and four times. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest" hidden>Less room packs the clumps into tight knots; more spreads the dots out until the clumps fade. It takes a few seconds to show.</div></li>
     <li data-g="dots" class="r"><button type="button" class="nm" data-k="c" data-s="v:kind"><b>Kin</b><span class="v"></span><span class="k"><kbd>C</kbd></span></button><p class="d">Which colours count as alike, as Colours shows them on Amber, pale and blue. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest" hidden>The colours run round a ring, from amber to pale to blue and back to amber.<br><i>Ones and twos</i> (the first choice): a dot’s own colour, and, more at some times than others, the colour straight across the ring.<br><i>Threes added:</i> colours a third of the way round the ring count too.<br><i>Threes mostly:</i> kin by thirds does most of the drawing.</div></li>
+    <li data-g="dots" class="r"><button type="button" class="nm" data-k="kinby" data-s="v:kinby"><b>Kin by</b><span class="v"></span></button><p class="d">Which count round the ring Kin adds or leans on: threes, as the page began, or fives, sevens or nines. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest" hidden><i>Fives:</i> colours a fifth of the way round the ring count as kin.<br><i>Sevens:</i> a seventh of the way round.<br><i>Nines:</i> a ninth of the way round, which takes in the thirds as well.<br>Nothing changes until Kin is on added or mostly.</div></li>
     <li data-g="dots" class="r"><button type="button" class="nm" data-k="j" data-s="v:avg"><b>The patch each reads</b><span class="v"></span><span class="k"><kbd>J</kbd></span></button><p class="d">Each dot is drawn by the dots in a patch round it, taken as an average. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest" hidden><i>Square</i>, as the piece began, can leave a fine grid where dots press away from their own kind. <i>Smoothed</i> is a rounder patch, and leaves no grid.</div></li>
     <li data-g="drift" class="r"><h3>The drift</h3><p class="note">Who is drawn to whom changes slowly: this is the drift. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest note" hidden>For a while each dot is drawn toward dots like itself, and they gather into clumps. Then each is drawn after dots unlike itself, and they stream. The line along the top shows where it is, from streaming at the left to gathering at the right.</div><button type="button" class="nm" data-k="d" data-s="held" aria-pressed="false"><b>Hold the drift</b><span class="k"><kbd>D</kbd></span></button><p class="d">Stop it where it is, so the dots go on being drawn the way they are now. Press again to let it go on. While it is held, the dot on the top line is hollow.</p></li>
     <li data-g="drift" class="r"><button type="button" class="nm" data-k="w" data-s="v:drift"><b>Cycle or wander</b><span class="v"></span><span class="k"><kbd>W</kbd></span></button><p class="d"><i>On its cycle</i>, the drift swings between streaming and gathering about every three minutes. <i>Wandering</i>, it moves by chance instead, over the same range at about the same pace, and never comes round the same way twice.</p></li>
@@ -345,6 +346,13 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     if (!F.A) { F.A = [new Float32Array(g), new Float32Array(g), new Float32Array(g), new Float32Array(g), new Float32Array(g), new Float32Array(g)]; F.W = new Float32Array(g); F.Dn = new Float32Array(g); }
     var Dn = F.Dn, Wr = F.W, keepF, addF, q, AA, CC;
     for (i = 0; i < g; i++) { C1[i] = 0; S1[i] = 0; C2[i] = 0; S2[i] = 0; C3[i] = 0; S3[i] = 0; Dn[i] = 0; }
+    var more = F.km > 0 && F.mm > 0, Cm = null, Sm = null, mth, am, bm, pullm = 0, GMx0, GMx1, GMy0, GMy1;      /* kin a fifth, a seventh or a ninth of the way round the ring, in the threes' place (Kin by, 18 December) */
+    if (more) {
+      if (!F.cm || F.cmOf !== F.mm) { F.cm = new Float32Array(F.x.length); F.sm = new Float32Array(F.x.length); F.cmCh = new Float32Array(F.x.length); F.cmCh.fill(NaN); F.cmOf = F.mm; }      /* made when first wanted, and again for another count */
+      for (i = 0; i < F.x.length; i++) { if (F.cmCh[i] !== F.ch[i]) { F.cmCh[i] = F.ch[i]; mth = 6.283185307 * F.ch[i]; F.cm[i] = Math.cos(F.mm * mth); F.sm[i] = Math.sin(F.mm * mth); } }      /* each dot's, from its colour, and again whenever a spell turns it or gives it back */
+      if (!F.Cm || F.Cm.length !== g) { F.Cm = new Float32Array(g); F.Sm = new Float32Array(g); F.gmx = [new Float32Array(g), new Float32Array(g)]; F.gmy = [new Float32Array(g), new Float32Array(g)]; F.Am = [new Float32Array(g), new Float32Array(g)]; }
+      Cm = F.Cm; Sm = F.Sm; for (i = 0; i < g; i++) { Cm[i] = 0; Sm[i] = 0; }
+    }
     for (i = 0; i < n; i++) {                          /* each presses into the fields, shared smoothly between the four nearest places */
       u = x[i] * icw; v = y[i] * ich; i0 = u | 0; j0 = v | 0; tx = u - i0; ty = v - j0;
       if (i0 >= gw) { i0 = gw - 1; tx = 1; } if (j0 >= gh) { j0 = gh - 1; ty = 1; }
@@ -360,12 +368,17 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
         C3[a] += F.c3[i] * wa; C3[b] += F.c3[i] * wb; C3[c] += F.c3[i] * wc; C3[d] += F.c3[i] * wd;
         S3[a] += F.s3[i] * wa; S3[b] += F.s3[i] * wb; S3[c] += F.s3[i] * wc; S3[d] += F.s3[i] * wd;
       }
+      if (more) {                                        /* the odd kin beyond the threes */
+        Cm[a] += F.cm[i] * wa; Cm[b] += F.cm[i] * wb; Cm[c] += F.cm[i] * wc; Cm[d] += F.cm[i] * wd;
+        Sm[a] += F.sm[i] * wa; Sm[b] += F.sm[i] * wb; Sm[c] += F.sm[i] * wc; Sm[d] += F.sm[i] * wd;
+      }
     }
     /* The ground can be impressed. What it holds at each place is the mark of who has passed there lately, the newest counting most,
        and it fades at a steady rate where no one goes. So each position answers to where the others have been, and not only to where they are. */
     if (F.mem > 0) {
       keepF = Math.exp(-dt / F.mem); addF = 1 - keepF;
       for (q = 0; q < (three ? 6 : 4); q++) { AA = F.A[q]; CC = q === 0 ? C1 : q === 1 ? S1 : q === 2 ? C2 : q === 3 ? S2 : q === 4 ? C3 : S3; for (i = 0; i < g; i++) { AA[i] = keepF * AA[i] + addF * CC[i]; CC[i] = AA[i]; } }
+      if (more) { for (q = 0; q < 2; q++) { AA = F.Am[q]; CC = q === 0 ? Cm : Sm; for (i = 0; i < g; i++) { AA[i] = keepF * AA[i] + addF * CC[i]; CC[i] = AA[i]; } } }      /* the odd kin's ground impressed as the others' */
       for (i = 0; i < g; i++) { Wr[i] = keepF * Wr[i] + addF * Dn[i]; }
     } else { for (i = 0; i < g; i++) { Wr[i] = Dn[i]; } }
     /* The average each one reads, two ways. Square, as the piece began: a square patch, taken three times. That average reads a pattern
@@ -374,6 +387,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     var br1 = F.smooth ? 3 : 5, bp1 = F.smooth ? 8 : 3, br2 = F.smooth ? 2 : 3, bp2 = F.smooth ? 6 : 3;
     blur(C1, F.tmp, gw, gh, br1, bp1); blur(S1, F.tmp, gw, gh, br1, bp1); blur(C2, F.tmp, gw, gh, br2, bp2); blur(S2, F.tmp, gw, gh, br2, bp2);
     if (three) { blur(C3, F.tmp, gw, gh, br2, bp2); blur(S3, F.tmp, gw, gh, br2, bp2); }
+    if (more) { blur(Cm, F.tmp, gw, gh, br2, bp2); blur(Sm, F.tmp, gw, gh, br2, bp2); }      /* the odd kin averaged as the threes are */
     /* the slope of every field, worked out once at each place, so that the push on a position changes smoothly as it moves */
     var fields = [C1, S1, C2, S2, C3, S3], k, src, GX, GY, xx, yy, row, up, dn;
     for (k = 0; k < (three ? 6 : 4); k++) {
@@ -385,6 +399,19 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
           GY[row + xx] = (src[dn + xx] - src[up + xx]) * 0.5 * ich;
         }
       }
+    }
+    if (more) {      /* the slopes of the odd kin's two fields, worked out as the others' are */
+      for (k = 0; k < 2; k++) {
+        src = k === 0 ? Cm : Sm; GX = F.gmx[k]; GY = F.gmy[k];
+        for (yy = 0; yy < gh; yy++) {
+          row = yy * gw; up = (yy > 0 ? yy - 1 : gh - 1) * gw; dn = (yy < gh - 1 ? yy + 1 : 0) * gw;
+          for (xx = 0; xx < gw; xx++) {
+            GX[row + xx] = (src[row + (xx < gw - 1 ? xx + 1 : 0)] - src[row + (xx > 0 ? xx - 1 : gw - 1)]) * 0.5 * icw;
+            GY[xx + row] = (src[xx + dn] - src[xx + up]) * 0.5 * ich;
+          }
+        }
+      }
+      GMx0 = F.gmx[0]; GMx1 = F.gmx[1]; GMy0 = F.gmy[0]; GMy1 = F.gmy[1];
     }
     var G0x = F.gx[0], G1x = F.gx[1], G2x = F.gx[2], G3x = F.gx[3], G0y = F.gy[0], G1y = F.gy[1], G2y = F.gy[2], G3y = F.gy[3], G4x = F.gx[4], G5x = F.gx[5], G4y = F.gy[4], G5y = F.gy[5];
     /* no two in one place: each presses directly on any neighbour closer than the room it keeps */
@@ -416,6 +443,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     var cp1 = Math.cos(phi1), sp1 = Math.sin(phi1), cp2 = Math.cos(phi2), sp2 = Math.sin(phi2), cp3 = Math.cos(phi3), sp3 = Math.sin(phi3);
     var pull1 = F.pull * F.k1, pull2 = F.pull * 0.45 * (1 + Math.sin(ph4)) * F.k2, pull3 = F.pull * 0.45 * F.k3, damp = Math.exp(-1.6 * dt);
     F.dr = [cp1, sp1, cp2, sp2, cp3, sp3, pull1, pull2, pull3];
+    if (more) { pullm = F.pull * 0.45 * F.km; }      /* the odd kin draw as hard as the threes, and turn with the threes' drift */
     var a1, b1, a2, b2, a3, b3, fx, fy, dx, dy, rr, f, hw = w / 2, hh = h / 2, sx, sy, q00, q10, q01, q11, sp, vmax = 0.9;
     /* A bubble dropped with a held parallel has no way of its own: its way is whatever its members share in going round, each member is pushed
        back toward that by how far it strays (HELDK), and it holds as far as what they share outweighs their spread about it.
@@ -538,6 +566,11 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
         a3 = (F.c3[i] * cp3 - F.s3[i] * sp3) * pull3; b3 = (F.s3[i] * cp3 + F.c3[i] * sp3) * pull3;
         fx += a3 * (G4x[a] * wa + G4x[b] * wb + G4x[c] * wc + G4x[d] * wd) + b3 * (G5x[a] * wa + G5x[b] * wb + G5x[c] * wc + G5x[d] * wd);
         fy += a3 * (G4y[a] * wa + G4y[b] * wb + G4y[c] * wc + G4y[d] * wd) + b3 * (G5y[a] * wa + G5y[b] * wb + G5y[c] * wc + G5y[d] * wd);
+      }
+      if (more) {                                        /* the odd kin beyond the threes */
+        am = (F.cm[i] * cp3 - F.sm[i] * sp3) * pullm; bm = (F.sm[i] * cp3 + F.cm[i] * sp3) * pullm;
+        fx += am * (GMx0[a] * wa + GMx0[b] * wb + GMx0[c] * wc + GMx0[d] * wd) + bm * (GMx1[a] * wa + GMx1[b] * wb + GMx1[c] * wc + GMx1[d] * wd);
+        fy += am * (GMy0[a] * wa + GMy0[b] * wb + GMy0[c] * wc + GMy0[d] * wd) + bm * (GMy1[a] * wa + GMy1[b] * wb + GMy1[c] * wc + GMy1[d] * wd);
       }
       fx += F.qx[i]; fy += F.qy[i];
       if (ptr && ptr.down) {                          /* an outside pressure, pressing away or drawing in */
@@ -664,8 +697,14 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   /* Bubbles: what each holds, as a share of the whole's average crowding, how wide it is, and how long it lasts (twelve seconds at the usual pace) */
   var BUBK = [1 / 89, 1 / 88, 1 / 87, 1 / 86, 1 / 85, 1 / 84, 1 / 83, 1 / 82, 1 / 81, 1 / 80, 1 / 79, 1 / 78, 1 / 77, 1 / 76, 1 / 75, 1 / 74, 1 / 73, 1 / 72, 1 / 71, 1 / 70, 1 / 69, 1 / 68, 1 / 67, 1 / 66, 1 / 65, 1 / 64, 1 / 63, 1 / 62, 1 / 61, 1 / 60, 1 / 59, 1 / 58, 1 / 57, 1 / 56, 1 / 55, 1 / 54, 1 / 53, 1 / 52, 1 / 51, 1 / 50, 1 / 49, 1 / 48, 1 / 47, 1 / 46, 1 / 45, 1 / 44, 1 / 43, 1 / 42, 1 / 41, 1 / 40, 1 / 39, 1 / 38, 1 / 37, 1 / 36, 1 / 35, 1 / 34, 1 / 33, 1 / 32, 1 / 31, 1 / 30, 1 / 29, 1 / 28, 1 / 27, 1 / 26, 1 / 25, 1 / 24, 1 / 23, 1 / 22, 1 / 21, 1 / 20, 1 / 19, 1 / 18, 1 / 17, 1 / 16, 1 / 15, 1 / 14, 1 / 13, 1 / 12, 1 / 11, 1 / 10, 1 / 9, 9 / 81, 1 / 8, 1 / 7, 1 / 6, 1 / 5, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 4 / 5, 5 / 6, 6 / 7, 7 / 8, 8 / 9, 1, 9 / 8, 8 / 7, 7 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2, 2, 3, 4, 5, 6, 7, 8, 9, 81 / 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89], BUBN = ['1/89', '1/88', '1/87', '1/86', '1/85', '1/84', '1/83', '1/82', '1/81', '1/80', '1/79', '1/78', '1/77', '1/76', '1/75', '1/74', '1/73', '1/72', '1/71', '1/70', '1/69', '1/68', '1/67', '1/66', '1/65', '1/64', '1/63', '1/62', '1/61', '1/60', '1/59', '1/58', '1/57', '1/56', '1/55', '1/54', '1/53', '1/52', '1/51', '1/50', '1/49', '1/48', '1/47', '1/46', '1/45', '1/44', '1/43', '1/42', '1/41', '1/40', '1/39', '1/38', '1/37', '1/36', '1/35', '1/34', '1/33', '1/32', '1/31', '1/30', '1/29', '1/28', '1/27', '1/26', '1/25', '1/24', '1/23', '1/22', '1/21', '1/20', '1/19', '1/18', '1/17', '1/16', '1/15', '1/14', '1/13', '1/12', '1/11', '1/10', '1/9', '9/81', '1/8', '1/7', '1/6', '1/5', '1/4', '1/3', '1/2', '2/3', '3/4', '4/5', '5/6', '6/7', '7/8', '8/9', '3/3', '9/8', '8/7', '7/6', '6/5', '5/4', '4/3', '3/2', '2/1', '3/1', '4/1', '5/1', '6/1', '7/1', '8/1', '9/1', '81/9', '10/1', '11/1', '12/1', '13/1', '14/1', '15/1', '16/1', '17/1', '18/1', '19/1', '20/1', '21/1', '22/1', '23/1', '24/1', '25/1', '26/1', '27/1', '28/1', '29/1', '30/1', '31/1', '32/1', '33/1', '34/1', '35/1', '36/1', '37/1', '38/1', '39/1', '40/1', '41/1', '42/1', '43/1', '44/1', '45/1', '46/1', '47/1', '48/1', '49/1', '50/1', '51/1', '52/1', '53/1', '54/1', '55/1', '56/1', '57/1', '58/1', '59/1', '60/1', '61/1', '62/1', '63/1', '64/1', '65/1', '66/1', '67/1', '68/1', '69/1', '70/1', '71/1', '72/1', '73/1', '74/1', '75/1', '76/1', '77/1', '78/1', '79/1', '80/1', '81/1', '82/1', '83/1', '84/1', '85/1', '86/1', '87/1', '88/1', '89/1'], BUBR = 0.06, BUBGRACE = 1.2, BUBMAX = 8, BUBPIECES = 150;
   S.bubbles = false; S.drawIn = false; S.bubk = 87; S.light = 2; S.pops = []; S.prior = {}; S.shape = 0; S.bubg = 0; S.angle = 1; S.circ = 2; S.lean = 0; S.famid = 0; S.spell = false; S.wave = false; S.wheight = 1; S.wfar = 1; S.wake = null; S.spells = []; S.ssize = 1; S.sturn = 1; S.slast = 1;      /* circ: 2 held and fracturing, 0 a held parallel, 1 set ways; shape: 0 round, 1 shaped by the share, 2 stacked, 3 angled; angle: an index into BANG */
-  var ROOMS = [0.25, 0.5, 1, 2, 4], ROOMN = ['A quarter', 'Half', 'As it began', 'Twice', 'Four times'];      /* room in five steps; it begins at the middle one */
-  S.roomi = 2;
+  var ROOMS = [1 / 9, 1 / 7, 0.25, 1 / 3, 0.5, 1, 2, 4], ROOMN = ['A ninth', 'A seventh', 'A quarter', 'A third', 'Half', 'As it began', 'Twice', 'Four times'], ROOMW = ['a ninth of', 'a seventh of', 'a quarter of', 'a third of', 'half of', '', 'twice', 'four times'], ROOM0 = 5;      /* room in eight steps (a ninth, a seventh and a third added 18 December); it begins at as it began */
+  S.roomi = ROOM0; S.kinby = 3;
+  var KINC = { 3: 'Threes', 5: 'Fives', 7: 'Sevens', 9: 'Nines' }, KINW = { 3: 'threes', 5: 'fives', 7: 'sevens', 9: 'nines' }, KINF = { 3: 'a third', 5: 'a fifth', 7: 'a seventh', 9: 'a ninth' }, KINT = { 3: 'thirds', 5: 'fifths', 7: 'sevenths', 9: 'ninths' };      /* Kin by (18 December): the names of its four choices */
+  function setKin() {      /* Kin's weights from its choice and from Kin by; by threes, as the page has always set them, and nothing new set in the field */
+    var F = S.F, kd = S.kind || 0, wk = kd === 0 ? 0 : kd === 1 ? 0.8 : 1.2;      /* Kin's choice is not set until Kin is first pressed */
+    F.k1 = kd === 2 ? 0.3 : 1; F.k2 = kd === 2 ? 0.3 : 1;
+    if (S.kinby === 3) { F.k3 = wk; if (F.km) { F.km = 0; } } else { F.k3 = 0; F.km = wk; F.mm = S.kinby; }
+  }
   var FAVI = [8, 80, 81, 83, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 103, 104, 105, 106, 108, 109, 110, 111, 112, 184];      /* the shares the menu had, which the 7 key jumps between */
   var LEANW = ['flat', 'a sinkhole', 'a mountain', 'a sinkhole in a mountain'];      /* the ground inside the bubbles dropped next */
   var WAVEK = [4, 8, 16], WAVEHW = ['low', 'middling', 'high'], WAVEF = [0.25, 0.45, 0.7], WAVEGO = ['a little way', 'a middling way', 'far'], WAVEV = 0.2, WAVEWD = 0.045, WAVEMAX = 32, WAKESTEP = 0.05;      /* a wave: how steep its ridge (the pointer presses at 2.2, a bubble's ground at 6), how far it goes before it has sunk away, how fast it spreads, half its ridge's width, all in the screen's own measure (its area is 1), so a wave goes as far across a phone as across a laptop; 32 at once; on a drag, a ripple every 0.05 */
@@ -764,7 +803,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     var keep = S.F, n = keep ? keep.n : (w * h < 500000 ? 6000 : 16000);
     S.F = makeField(CAP, n, w / S.u, h / S.u, S.seed);
     if (keep) {
-      S.F.room = keep.room; S.F.t = keep.t; S.F.tc = keep.tc; S.F.held = keep.held; S.F.k1 = keep.k1; S.F.k2 = keep.k2; S.F.k3 = keep.k3; S.F.mem = keep.mem; S.F.wander = keep.wander; S.F.smooth = keep.smooth; S.F.mix = keep.mix; S.F.wx = keep.wx; S.F.wx2 = keep.wx2; S.F.wx3 = keep.wx3; S.F.w3 = keep.w3; S.F.bub = keep.bub;
+      S.F.room = keep.room; S.F.t = keep.t; S.F.tc = keep.tc; S.F.held = keep.held; S.F.k1 = keep.k1; S.F.k2 = keep.k2; S.F.k3 = keep.k3; S.F.mem = keep.mem; S.F.wander = keep.wander; S.F.smooth = keep.smooth; S.F.mix = keep.mix; S.F.wx = keep.wx; S.F.wx2 = keep.wx2; S.F.wx3 = keep.wx3; S.F.w3 = keep.w3; S.F.bub = keep.bub; if (keep.km) { S.F.km = keep.km; S.F.mm = keep.mm; }
       if (keep.wav) { S.F.wav = keep.wav; for (i = 0; i < keep.wav.length; i++) { keep.wav[i].x %= S.F.w; keep.wav[i].y %= S.F.h; } }      /* the waves out go on spreading, each from where it was sent */
       for (i = 0; i < CAP; i++) { S.F.x[i] = keep.x[i] % S.F.w; S.F.y[i] = keep.y[i] % S.F.h; S.F.px[i] = S.F.x[i]; S.F.py[i] = S.F.y[i]; S.F.vx[i] = keep.vx[i]; S.F.vy[i] = keep.vy[i]; }
     }
@@ -2104,8 +2143,9 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   ];
   function lookFor(i) {
     var L = LOOKS[i - 1], F = S.F, q = document.activeElement, kb = !!(q && legend.contains(q) && !pressedOn(q));      /* pressed from the keyboard, it goes back to the More button, as Done does */
-    while (S.roomi !== 2) { roomStep(S.roomi < 2 ? 1 : -1); }
+    while (S.roomi !== ROOM0) { roomStep(S.roomi < ROOM0 ? 1 : -1); }
     back('c', function () { return !S.kind; })();
+    back('kinby', function () { return S.kinby === 3; })();
     back('j', function () { return !S.F.smooth; })();
     back('g', function () { return S.F.mem === (L.mem || 0); })();
     back('d', function () { return !S.F.held; })();
@@ -2133,14 +2173,15 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     if (F.mem) { add('Ground remembers about ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', back('g', function () { return !S.F.mem; })); }
     if (S.follow >= 0) { add('Riding along with one dot', back('v', function () { return S.follow < 0; })); }
     if (S.zoom > 1) { add('Zoomed in', back('z', function () { return S.zoom <= 1; })); }
-    if (S.kind) { add(S.kind === 1 ? 'Kin: threes added' : 'Kin: threes mostly', back('c', function () { return !S.kind; })); }
+    if (S.kind) { add('Kin: ' + KINW[S.kinby] + (S.kind === 1 ? ' added' : ' mostly'), back('c', function () { return !S.kind; })); }
+    if (!S.kind && S.kinby !== 3) { add('Kin by ' + KINW[S.kinby], back('kinby', function () { return S.kinby === 3; })); }
     if (S.light !== 2) { add(S.light === 0 ? 'Amber, pale and blue' : 'Visible light', back('x', function () { return S.light === 2; })); }
     if (S.kal && !onBar(kalBtn)) { add('Kaleidoscope', back('8', function () { return !S.kal; })); }
     if (S.themed && S.dark !== S.dark0) { add(S.dark ? 'Light on dark' : 'Ink on paper', themeBack); }
     if (S.long) { add('Longer trails', back('t', function () { return !S.long; })); }
     if (S.faint) { add(S.faint === 1 ? 'Fainter dots' : 'Fainter dots still', back('b', function () { return !S.faint; })); }
     if (S.nYou && F.n !== S.n0) { add(num(F.n) + ' dots', function () { crowd(S.n0); S.nYou = false; say(num(S.F.n) + ' dots.', 1800); }); }      /* a count chosen here; not the crowd thinned by itself */
-    if (S.roomi !== 2) { add('Room: ' + ROOMN[S.roomi].toLowerCase(), function () { while (S.roomi !== 2) { roomStep(S.roomi < 2 ? 1 : -1); } }); }
+    if (S.roomi !== ROOM0) { add('Room: ' + ROOMN[S.roomi].toLowerCase(), function () { while (S.roomi !== ROOM0) { roomStep(S.roomi < ROOM0 ? 1 : -1); } }); }
     if (A.on && A.bvoice) { add('Bubble voice: ' + BVOX[A.bvoice].name.toLowerCase(), function () { setBubbleVoice(0); syncPanel(); say(BVOX[0].say, 3200); }); }
     if (A.on && A.kind) { add(A.kind === 1 ? 'Clumps as an organ' : A.kind === 2 ? 'Clumps as air' : 'Clumps quiet', function () { pick('o-kind', '0'); }); }
     if (A.on && A.back) { add('Synth pulse', function () { pick('o-back', '0'); }); }
@@ -2279,9 +2320,9 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   S.wheel = 0; S.wheelT = 0;
   function roomStep(d) {
     var i = Math.max(0, Math.min(ROOMS.length - 1, S.roomi + d));
-    if (i === S.roomi) { say(d < 0 ? 'Room is already as small as it goes: a quarter of what each dot began with.' : 'Room is already as large as it goes: four times what each dot began with.', 2600); return; }
+    if (i === S.roomi) { say(d < 0 ? 'Room is already as small as it goes: a ninth of what each dot began with.' : 'Room is already as large as it goes: four times what each dot began with.', 2600); return; }
     S.roomi = i; S.F.room = ROOMS[i];
-    say(i === 2 ? 'Room as it began.' : 'Room: ' + ['a quarter of', 'half of', '', 'twice', 'four times'][i] + ' what each dot began with. ' + (i < 2 ? 'Less room packs the clumps into tight knots.' : 'More room spreads the dots out until the clumps fade.'), 3200);
+    say(i === ROOM0 ? 'Room as it began.' : 'Room: ' + ROOMW[i] + ' what each dot began with. ' + (i < ROOM0 ? 'Less room packs the clumps into tight knots.' : 'More room spreads the dots out until the clumps fade.'), 3200);
     status();
   }
   V.addEventListener('wheel', function (ev) {        /* one step a notch of the wheel, and not faster than one in four tenths of a second */
@@ -2308,7 +2349,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     var F = S.F, st, key, i, e, k, v, t;
     st = { spell: !!S.spell, wave: !!S.wave, drawin: !!S.drawIn, paused: !!S.paused, slow: !!S.slowmo, held: !!F.held, follow: S.follow >= 0, zoom: S.zoom > 1, long: !!S.long, sound: !!A.on,
       kal: !!S.kal, rec: !!(SAVE.rec || CLIP), marks: !document.body.classList.contains('nomarks'), full: !!document.fullscreenElement,
-      'v:kind': ['Ones and twos', 'Threes added', 'Threes mostly'][S.kind || 0], 'v:light': ['Amber, pale and blue', 'Visible light', 'Shifted by motion'][S.light || 0], 'v:theme': S.dark ? 'Dark' : 'Light',
+      'v:kind': ['Ones and twos', KINC[S.kinby] + ' added', KINC[S.kinby] + ' mostly'][S.kind || 0], 'v:kinby': KINC[S.kinby], 'v:light': ['Amber, pale and blue', 'Visible light', 'Shifted by motion'][S.light || 0], 'v:theme': S.dark ? 'Dark' : 'Light',
       'v:faint': ['Full', 'Fainter', 'Fainter still'][S.faint || 0], 'v:drift': F.wander ? 'Wandering' : 'On its cycle', 'v:avg': F.smooth ? 'Smoothed' : 'Square', 'v:mem': F.mem === 0 ? 'None' : 'About ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', wear: !!S.wear, land: !!S.land, bubbles: !!S.bubbles, 'v:bubk': BUBN[S.bubk], 'v:n': num(F.n), 'v:room': ROOMN[S.roomi] };      /* the shape, angle, circuits and voice show in their own menus */
     key = ''; for (k in st) { key += st[k] + '|'; }
     if (key === legLast) { return; }
@@ -2499,8 +2540,13 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     }
     else if (k === 'c' || k === 'C') {
       S.kind = ((S.kind || 0) + 1) % 3;
-      F.k1 = S.kind === 2 ? 0.3 : 1; F.k2 = S.kind === 2 ? 0.3 : 1; F.k3 = S.kind === 0 ? 0 : S.kind === 1 ? 0.8 : 1.2;
-      say(S.kind === 0 ? 'Kin in ones and twos, as at the start: a dot\u2019s own colour, and at times the colour straight across the ring.' : S.kind === 1 ? 'Threes added: colours a third of the way round the ring now count as kin too.' : 'Threes mostly: kin by thirds does most of the drawing.', 4200);
+      setKin();
+      say(S.kind === 0 ? 'Kin in ones and twos, as at the start: a dot\u2019s own colour, and at times the colour straight across the ring.' : S.kind === 1 ? KINC[S.kinby] + ' added: colours ' + KINF[S.kinby] + ' of the way round the ring now count as kin too.' : KINC[S.kinby] + ' mostly: kin by ' + KINT[S.kinby] + ' does most of the drawing.', 4200);
+    }
+    else if (k === 'kinby') {      /* Kin by threes, fives, sevens or nines (18 December) */
+      S.kinby = S.kinby === 3 ? 5 : S.kinby === 5 ? 7 : S.kinby === 7 ? 9 : 3;
+      setKin();
+      say('Kin by ' + KINT[S.kinby] + (S.kinby === 3 ? ', as the page began' : '') + ': colours ' + KINF[S.kinby] + ' of the way round the ring ' + (S.kind ? 'count as kin now.' : 'will count as kin when Kin adds them' + (coarse ? '.' : ' (C).')), 4200);
     }
     else if (k === 'Delete' || k === 'Backspace') { if (ev) { ev.preventDefault(); } popAll(); }
     else if (k === 'n' || k === 'N') {
