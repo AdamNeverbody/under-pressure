@@ -254,7 +254,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     <li data-g="waves" class="menus"><label>Height <select id="wheight" aria-label="Height: how high the next wave is"><option value="0">low</option><option value="1" selected>middling</option><option value="2">high</option></select></label><label>How far <select id="wfar" aria-label="How far: how far the next wave spreads before it has sunk away"><option value="0">near</option><option value="1" selected>middling</option><option value="2">far</option></select></label></li>
     <li data-g="time" class="r"><h3>Time</h3><button type="button" class="nm" data-k=" " data-s="paused" aria-pressed="false"><b>Pause</b><span class="k"><kbd>Space</kbd></span></button><p class="d">Stop everything, or start it again.</p></li>
     <li data-g="time" class="r"><button type="button" class="nm" data-k="ArrowRight"><b>Step</b><span class="k"><kbd>→</kbd></span></button><p class="d">While paused, move it on by a moment.</p></li>
-    <li data-g="time" class="r"><button type="button" class="nm" data-k="s" data-s="slow" aria-pressed="false"><b>Slow</b><span class="k"><kbd>S</kbd></span></button><p class="d">A quarter of the speed, or back to full speed.</p></li>
+    <li data-g="time" class="r"><div class="nm"><b>Speed</b><span class="v" data-s="v:speed"></span><span class="two"><button type="button" data-k="slower">Slower</button><button type="button" data-k="faster">Faster</button></span><span class="k"><kbd>S</kbd></span></div><p class="d">How fast the dots go, in five steps: a quarter, half, as it began, twice and four times. Slower on the bar, where it has room, goes straight to a quarter, and when lit back to as it began<span class="mouse">, as does S</span>. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest" hidden>Everything the dots do goes at the speed: the drift and its cycle, the ground’s memory, spells, waves and bubbles, and in the sound a bubble’s swell, the notes struck each time round and the rush of air. Every time the page names is at the speed it began with, such as a spell’s 5, 15 or 45 s, the ground’s 2 to 45 s and the drift’s three minutes: at half each takes twice as long, and at twice half as long. Messages, pops and the beat keep to the clock. Trails are longer the faster the dots go. Faster moves the dots on more often, never in bigger jumps, so the computer has more to do; where it cannot keep up, the picture comes less smoothly, and the page thins the crowd to keep up only at the speed it began with or slower, so no dots are given up for the speed. Where the computer cannot make 30 pictures a second, the dots go slower than the speed named, at every speed.</div></li>
     <li data-g="dots" class="r"><h3>The dots</h3><div class="nm"><b>How many</b><span class="v" data-s="v:n"></span><span class="two"><button type="button" data-k="fewer">Fewer</button><button type="button" data-k="more">More</button></span><span class="k"><kbd>1</kbd> to <kbd>5</kbd></span></div><p class="d">4,000, 9,000, 16,000, 24,000 or 32,000 dots. If the picture can’t keep up, it thins the crowd by itself.</p></li>
     <li data-g="dots" class="r"><div class="nm"><b>Room</b><span class="v" data-s="v:room"></span><span class="two"><button type="button" data-k=",">Less</button><button type="button" data-k=".">More</button></span><span class="k">Scroll, or <kbd>,</kbd> and <kbd>.</kbd></span></div><p class="d">How much space each dot keeps around itself before it presses others away, in eight steps: a ninth, a seventh, a quarter, a third, half, as it began, twice and four times. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest" hidden>Less room packs the clumps into tight knots; more spreads the dots out until the clumps fade. It takes a few seconds to show.</div></li>
     <li data-g="dots" class="r"><button type="button" class="nm" data-k="c" data-s="v:kind"><b>Kin</b><span class="v"></span><span class="k"><kbd>C</kbd></span></button><p class="d">Which colours count as alike, as Colours shows them on Amber, pale and blue. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest" hidden>The colours run round a ring, from amber to pale to blue and back to amber.<br><i>Ones and twos</i> (the first choice): a dot’s own colour, and, more at some times than others, the colour straight across the ring.<br><i>Threes added:</i> colours a third of the way round the ring count too.<br><i>Threes mostly:</i> kin by thirds does most of the drawing.</div></li>
@@ -691,7 +691,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var CAP = 32000, CROWDS = [4000, 9000, 16000, 24000, 32000], NB = 36, NSB = 48, SHIFTC = 0.45;
   var S = { F: null, u: 1, ps: 1, cw: 0, ch: 0, dark: true, bg: 'rgb(8,22,38)', ink: 'rgb(232,240,247)', cols: [], order: null, starts: null, paused: reduce, raf: 0, last: 0, slow: 0, frames: 0,
-    long: false, wear: false, land: false, landOf: -1, hintT: 0, legT: 0, slowmo: false, zoom: 1, zx: 0, zy: 0, follow: -1, cx: 0, cy: 0, pcx: 0, pcy: 0 };
+    long: false, wear: false, land: false, landOf: -1, hintT: 0, legT: 0, zoom: 1, zx: 0, zy: 0, follow: -1, cx: 0, cy: 0, pcx: 0, pcy: 0 };
   var ptr = { down: false, x: 0, y: 0, sign: 1, sx: -1, sy: -1 };
   S.seed = 20261003 + Math.floor(Math.random() * 1000000);   /* each visit starts from its own scatter */
   /* Bubbles: what each holds, as a share of the whole's average crowding, how wide it is, and how long it lasts (twelve seconds at the usual pace) */
@@ -699,6 +699,8 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   S.bubbles = false; S.drawIn = false; S.bubk = 87; S.light = 2; S.pops = []; S.prior = {}; S.shape = 0; S.bubg = 0; S.angle = 1; S.circ = 2; S.lean = 0; S.famid = 0; S.spell = false; S.wave = false; S.wheight = 1; S.wfar = 1; S.wake = null; S.spells = []; S.ssize = 1; S.sturn = 1; S.slast = 1;      /* circ: 2 held and fracturing, 0 a held parallel, 1 set ways; shape: 0 round, 1 shaped by the share, 2 stacked, 3 angled; angle: an index into BANG */
   var ROOMS = [1 / 9, 1 / 7, 0.25, 1 / 3, 0.5, 1, 2, 4], ROOMN = ['A ninth', 'A seventh', 'A quarter', 'A third', 'Half', 'As it began', 'Twice', 'Four times'], ROOMW = ['a ninth of', 'a seventh of', 'a quarter of', 'a third of', 'half of', '', 'twice', 'four times'], ROOM0 = 5;      /* room in eight steps (a ninth, a seventh and a third added 18 December); it begins at as it began */
   S.roomi = ROOM0; S.kinby = 3;
+  var SPEEDS = [0.25, 0.5, 1, 2, 4], SPEEDN = ['A quarter', 'Half', 'As it began', 'Twice', 'Four times'], SPEEDW = ['A quarter of the speed.', 'Half the speed.', 'Speed as it began.', 'Twice the speed.', 'Four times the speed.'], SPEED0 = 2;      /* speed in five steps (a try, 19 December): slower by one shorter step a frame, as the quarter always was; faster by two or four of the usual steps a frame, never a longer one */
+  S.speedi = SPEED0; S.ox = new Float32Array(CAP); S.oy = new Float32Array(CAP); S.multi = false;      /* where each dot was as a frame of more than one step began, kept by the page for drawing (the field keeps its own) */
   var KINC = { 3: 'Threes', 5: 'Fives', 7: 'Sevens', 9: 'Nines' }, KINW = { 3: 'threes', 5: 'fives', 7: 'sevens', 9: 'nines' }, KINF = { 3: 'a third', 5: 'a fifth', 7: 'a seventh', 9: 'a ninth' }, KINT = { 3: 'thirds', 5: 'fifths', 7: 'sevenths', 9: 'ninths' };      /* Kin by (18 December): the names of its four choices */
   function setKin() {      /* Kin's weights from its choice and from Kin by; by threes, as the page has always set them, and nothing new set in the field */
     var F = S.F, kd = S.kind || 0, wk = kd === 0 ? 0 : kd === 1 ? 0.8 : 1.2;      /* Kin's choice is not set until Kin is first pressed */
@@ -807,14 +809,14 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       if (keep.wav) { S.F.wav = keep.wav; for (i = 0; i < keep.wav.length; i++) { keep.wav[i].x %= S.F.w; keep.wav[i].y %= S.F.h; } }      /* the waves out go on spreading, each from where it was sent */
       for (i = 0; i < CAP; i++) { S.F.x[i] = keep.x[i] % S.F.w; S.F.y[i] = keep.y[i] % S.F.h; S.F.px[i] = S.F.x[i]; S.F.py[i] = S.F.y[i]; S.F.vx[i] = keep.vx[i]; S.F.vy[i] = keep.vy[i]; }
     }
-    S.zx = S.F.w / 2; S.zy = S.F.h / 2;
+    S.zx = S.F.w / 2; S.zy = S.F.h / 2; S.multi = false;
     if (!S.n0) { S.n0 = n; }
     crowd(n); theme();
   }
   /* where the picture is read from: the middle of the space, a place zoomed in on, or one position that is followed */
   function centre() {
     var F = S.F, f = S.follow;
-    if (f >= 0) { S.cx = F.x[f]; S.cy = F.y[f]; S.pcx = F.px[f]; S.pcy = F.py[f]; }
+    if (f >= 0) { S.cx = F.x[f]; S.cy = F.y[f]; S.pcx = (S.multi ? S.ox : F.px)[f]; S.pcy = (S.multi ? S.oy : F.py)[f]; }
     else if (S.zoom > 1) { S.cx = S.pcx = S.zx; S.cy = S.pcy = S.zy; }
     else { S.cx = S.pcx = F.w / 2; S.cy = S.pcy = F.h / 2; }
   }
@@ -1255,7 +1257,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     for (i = 0; i < n; i++) { S.ord2[S.fill2[bk[i]]++] = i; }
   }
   function paint() {
-    var F = S.F, kz = S.u * S.ps * S.zoom, b, q, i, ax, ay, ex, ey, x1, y1, w = F.w, h = F.h, hw = w / 2, hh = h / 2, ox = S.cw / 2, oy = S.ch / 2, cw = S.cw + 30, ch = S.ch + 30;
+    var F = S.F, kz = S.u * S.ps * S.zoom, b, q, i, ax, ay, ex, ey, x1, y1, w = F.w, h = F.h, hw = w / 2, hh = h / 2, ox = S.cw / 2, oy = S.ch / 2, cw = S.cw + 30, ch = S.ch + 30, PX = S.multi ? S.ox : F.px, PY = S.multi ? S.oy : F.py;
     centre();
     var cx = S.cx, cy = S.cy, pcx = S.pcx, pcy = S.pcy;
     tx.globalCompositeOperation = 'source-over'; tx.globalAlpha = S.long ? 0.04 : 0.085; tx.fillStyle = S.bg; tx.fillRect(0, 0, S.cw, S.ch);
@@ -1275,8 +1277,8 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
         ey = F.y[i] - cy; if (ey > hh) { ey -= h; } else if (ey < -hh) { ey += h; }
         x1 = ox + ex * kz; y1 = oy + ey * kz;
         if (x1 < -30 || x1 > cw || y1 < -30 || y1 > ch) { continue; }
-        ax = F.px[i] - pcx; if (ax > hw) { ax -= w; } else if (ax < -hw) { ax += w; }
-        ay = F.py[i] - pcy; if (ay > hh) { ay -= h; } else if (ay < -hh) { ay += h; }
+        ax = PX[i] - pcx; if (ax > hw) { ax -= w; } else if (ax < -hw) { ax += w; }
+        ay = PY[i] - pcy; if (ay > hh) { ay -= h; } else if (ay < -hh) { ay += h; }
         if (ex - ax > hw || ax - ex > hw || ey - ay > hh || ay - ey > hh) { continue; }
         tx.moveTo(ox + ax * kz, oy + ay * kz); tx.lineTo(x1, y1);
       }
@@ -1535,13 +1537,13 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       lvS = 0.055 * loudFor(g.hz) * Math.min(1.8, Math.sqrt(g.area)) / Math.sqrt(Math.max(1, gl.length / 2)); lv = x.strike ? 0 : lvS * (x.lvl || 1) * (x.hl || 1);      /* a struck voice holds no note between its strikes */
       v.g.gain.setTargetAtTime(lv, now, fresh ? 0.3 : 0.15);
       v.vibd.gain.setTargetAtTime(Math.max(x.vib || 0, 32 * (1 - hm) * (1 - hm)), now, 0.2); v.vib.frequency.setTargetAtTime((x.vr || 4.5) + 3 * (1 - hm), now, 0.3);      /* steady while its dots share their going round; wavering as they stray */
-      v.swl.frequency.setTargetAtTime(Math.max(0.03, Math.min(4, om * 0.8 * (S.slowmo ? 0.25 : 1) / 6.283185307)), now, 0.3); v.swd.gain.setTargetAtTime(om > 0.05 ? 0.22 : 0, now, 0.3);      /* a swell once each time round */
+      v.swl.frequency.setTargetAtTime(Math.max(0.03, Math.min(4, om * 0.8 * SPEEDS[S.speedi] / 6.283185307)), now, 0.3); v.swd.gain.setTargetAtTime(om > 0.05 ? 0.22 : 0, now, 0.3);      /* a swell once each time round */
       if (x.mouth) { ml = Math.max(350, 2.5 * g.hz); mh = Math.min(3600, Math.max(1500, 8 * g.hz)); v.f.frequency.setTargetAtTime((ml + mh) / 2, now, 0.2); v.mth.gain.setTargetAtTime((om > 0.05 ? 0.45 : 0.15) * (mh - ml), now, 0.3); }      /* the jaw harp's mouth: its ringing parts sweep up and down once each time round */
       ex = g.x - S.cx; if (ex > hw) { ex -= F.w; } else if (ex < -hw) { ex += F.w; }
       pn = Math.max(-0.85, Math.min(0.85, ex / hw * S.zoom));
       if (v.pan) { v.pan.pan.setTargetAtTime(pn, now, 0.15); }
       if (x.strike || x.accent) {        /* struck voices sound as the bubble goes round, and at once when it first sounds; a tuning fork is struck again each time round, a jaw harp twanged twice */
-        rv = Math.max(0.15, Math.min(3, om * 0.8 * (S.slowmo ? 0.25 : 1) / 6.283185307)) * (x.per || 1);
+        rv = Math.max(0.15, Math.min(3, om * 0.8 * SPEEDS[S.speedi] / 6.283185307)) * (x.per || 1);
         v.ph = fresh ? 1 : (v.ph || 0) + dtL * rv;
         if (v.ph >= 1) { v.ph = x.jit ? -x.jit * Math.random() : v.ph - Math.floor(v.ph); strike(x.strike || x.accent, cs, g.hz, (x.strike ? 1.2 : x.al || 0.7) * lvS * (x.lvl || 1), pn, now); }
       }
@@ -1598,7 +1600,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     }
     for (i = 0; i < A.voices.length; i++) { if (!used[i] && A.voices[i].active) { A.voices[i].active = false; A.voices[i].g.gain.setTargetAtTime(0, now, 0.3); } }
     for (i = 0; i < F.n; i += 16) { sp += Math.sqrt(F.vx[i] * F.vx[i] + F.vy[i] * F.vy[i]); cnt++; }
-    sp = cnt ? sp / cnt : 0;
+    sp = cnt ? sp / cnt * SPEEDS[S.speedi] : 0;      /* the rush of air goes as fast as the dots go on the screen */
     A.windGain.gain.setTargetAtTime(0.09 * Math.max(0, 1 - sum / 2.5) * Math.min(1, sp / 0.2) * (nb ? 0.6 : 1), now, 0.5);
     A.windFilt.frequency.setTargetAtTime(260 + 520 * Math.min(1, sp / 0.7), now, 0.5);
     A.pulseG.gain.setTargetAtTime(nb ? 0.6 : 1, now, 0.5);      /* the background, as the air, a little quieter while there are bubbles */
@@ -2184,7 +2186,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     if (S.bubbles && S.circ !== 2) { add(S.circ === 1 ? 'Bubbles go set ways' : 'Bubbles held, not fracturing', back('/', function () { return S.circ === 2; })); }
     if (S.spell && (S.ssize !== 1 || S.sturn !== 1 || S.slast !== 1)) { add('Spell: ' + ['small', 'middling', 'large'][S.ssize] + ', ' + SPELLW[S.sturn] + ' round, ' + SPELLS[S.slast] + ' s', function () { S.ssize = 1; S.sturn = 1; pick('slast', '1'); }); }
     if (S.wave && (S.wheight !== 1 || S.wfar !== 1)) { add('Wave: ' + WAVEHW[S.wheight] + ', going ' + WAVEGO[S.wfar], function () { S.wheight = 1; pick('wfar', '1'); }); }
-    if (S.slowmo && !onBar(slowBtn)) { add('Quarter speed', back('s', function () { return !S.slowmo; })); }
+    if (S.speedi !== SPEED0 && (S.speedi !== 0 || !onBar(slowBtn))) { add('Speed: ' + SPEEDN[S.speedi].toLowerCase(), function () { speedTo(SPEED0); }); }      /* half, twice and four times at every width, since a lit Slower does not say which; a quarter only where the bar has no Slower, as Quarter speed was */
     if (F.held) { add('Drift held', back('d', function () { return !S.F.held; })); }
     if (F.wander) { add('Drift wandering', back('w', function () { return !S.F.wander; })); }
     if (F.smooth) { add('Smoothed patch', back('j', function () { return !S.F.smooth; })); }
@@ -2236,7 +2238,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       e = document.activeElement; waveBtn.parentNode.classList.toggle('waving', !!S.wave);
       if (e === spellBtn && !spellBtn.getClientRects().length) { waveBtn.focus(); } else if (e === waveBtn && !waveBtn.getClientRects().length) { spellBtn.focus(); }
     }
-    pauseBtn.classList.toggle('paused', !!S.paused); pauseBtn.setAttribute('aria-label', S.paused ? 'Go' : 'Pause'); slowBtn.setAttribute('aria-pressed', S.slowmo ? 'true' : 'false'); kalBtn.setAttribute('aria-pressed', S.kal ? 'true' : 'false');
+    pauseBtn.classList.toggle('paused', !!S.paused); pauseBtn.setAttribute('aria-label', S.paused ? 'Go' : 'Pause'); slowBtn.setAttribute('aria-pressed', S.speedi < SPEED0 ? 'true' : 'false'); kalBtn.setAttribute('aria-pressed', S.kal ? 'true' : 'false');
     popBtn.hidden = !S.bubbles; popBtn.setAttribute('aria-disabled', F.bub && F.bub.length ? 'false' : 'true'); bubWrap.hidden = !S.bubbles; topRow.hidden = !S.bubbles && recBtn.hidden;
      bubSel.value = String(S.bubk); bubVal.textContent = BUBN[S.bubk]; bubSel.setAttribute('aria-valuetext', BUBN[S.bubk]); shapeSel.value = String(S.shape); angleSel.value = String(S.angle); circSel.value = String(S.circ); groundSel.value = String(S.lean); document.getElementById('ssize').value = String(S.ssize); document.getElementById('sturn').value = String(S.sturn); document.getElementById('slast').value = String(S.slast); document.getElementById('wheight').value = String(S.wheight); document.getElementById('wfar').value = String(S.wfar); soundBtn.setAttribute('aria-pressed', A.on ? 'true' : 'false');
     fitPanels(); legendState(); clearMarks();
@@ -2247,16 +2249,18 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   function tick(ts) {
     if (S.paused || document.hidden) { S.raf = 0; return; }
     if (!S.last) { S.last = ts; }
-    var real = (ts - S.last) / 1000, dt = Math.min(1 / 30, real);
+    var real = (ts - S.last) / 1000, dt = Math.min(1 / 30, real), sp = SPEEDS[S.speedi], k;
     S.last = ts;
     if (ptr.down) { placeXY(ptr.sx, ptr.sy); }
-    applySpells(); stepField(S.F, dt * 0.8 * (S.slowmo ? 0.25 : 1), ptr); ageBubbles(); ageSpells(); ageWaves(); paint();
+    S.multi = sp > 1; if (S.multi) { S.ox.set(S.F.x); S.oy.set(S.F.y); }      /* faster: more of the usual steps each frame, never a longer one; each line drawn from where its dot was as the frame began */
+    for (k = 0; k < Math.max(1, sp); k++) { if (k && ptr.down) { placeXY(ptr.sx, ptr.sy); } applySpells(); stepField(S.F, dt * 0.8 * Math.min(1, sp), ptr); ageBubbles(); ageSpells(); ageWaves(); }      /* a press placed afresh before each step, as a frame of its own would place it, since riding along moves the view */
+    paint();
     A.count += 1; if (A.count >= 6) { A.count = 0; listen(); }
     if (CLIP) { clipFrame(); } else if (SAVE.rec && SAVE.cv) { SAVE.cx.drawImage(V, 0, 0, SAVE.cv.width, SAVE.cv.height); }
     if (S.frames % 12 === 0) { status(); }
     S.frames += 1; if (real > 0.026) { S.slow += 1; }
-    if (S.frames >= 90) {
-      if (S.slow > 50 && S.F.n > 3000 && !easeOff()) { crowd(Math.round(S.F.n * 0.75)); if ((!card || card.className === 'gone') && (!hint.textContent || hint.className || /^(Thinned the crowd to )?[\d,]+ dots/.test(hint.textContent))) { say('Thinned the crowd to ' + num(S.F.n) + ' dots so the picture keeps up.', 4000); } }      /* said only when the message line is free, or only names a count of dots; the dots' tag shows it anyway */
+    if (S.frames >= 90) {      /* late frames lead to the cheaper ways to draw at every speed, but thin the crowd only at the speed it began with or slower, so no dots are given up for the speed */
+      if (S.slow > 50 && S.F.n > 3000 && !easeOff() && sp <= 1) { crowd(Math.round(S.F.n * 0.75)); if ((!card || card.className === 'gone') && (!hint.textContent || hint.className || /^(Thinned the crowd to )?[\d,]+ dots/.test(hint.textContent))) { say('Thinned the crowd to ' + num(S.F.n) + ' dots so the picture keeps up.', 4000); } }      /* said only when the message line is free, or only names a count of dots; the dots' tag shows it anyway */
       S.frames = 0; S.slow = 0;
     }
     S.raf = requestAnimationFrame(tick);
@@ -2338,6 +2342,15 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   document.addEventListener('visibilitychange', function () { var i; if (document.hidden) { for (i = presses.length - 1; i >= 0; i--) { if (presses[i].type === 'mouse') { S.hidPress = presses.splice(i, 1)[0]; } } pressFrom(presses[presses.length - 1]); } });
   function hidBack(ev) { if (S.hidPress && ev.pointerType === 'mouse') { if (ev.type === 'pointermove' && ev.buttons && ev.target === V) { presses.push(S.hidPress); } S.hidPress = null; } }
   document.addEventListener('pointermove', hidBack, true); document.addEventListener('pointerdown', hidBack, true);
+  function speedTo(i) {      /* going above as it began, or from above back to it or below, the late count starts afresh, so a faster speed's late frames never thin the crowd after it */
+    if ((SPEEDS[i] > 1) !== (SPEEDS[S.speedi] > 1)) { S.frames = 0; S.slow = 0; }
+    S.speedi = i; say(SPEEDW[i], 1800); status();
+  }
+  function speedStep(d) {      /* one step slower or faster; at an end it says so and changes nothing */
+    var i = Math.max(0, Math.min(SPEEDS.length - 1, S.speedi + d));
+    if (i === S.speedi) { say(d < 0 ? 'Speed is already as slow as it goes: a quarter of what it began with.' : 'Speed is already as fast as it goes: four times what it began with.', 2600); return; }
+    speedTo(i);
+  }
   /* Room: how close a position lets others come before it presses them away, in five steps from a quarter of what it began with to four times. */
   S.wheel = 0; S.wheelT = 0;
   function roomStep(d) {
@@ -2369,10 +2382,10 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   var legRows = legend.querySelectorAll('[data-s]'), legLast = '';
   function legendState() {
     var F = S.F, st, key, i, e, k, v, t;
-    st = { spell: !!S.spell, wave: !!S.wave, drawin: !!S.drawIn, paused: !!S.paused, slow: !!S.slowmo, held: !!F.held, follow: S.follow >= 0, zoom: S.zoom > 1, long: !!S.long, sound: !!A.on,
+    st = { spell: !!S.spell, wave: !!S.wave, drawin: !!S.drawIn, paused: !!S.paused, held: !!F.held, follow: S.follow >= 0, zoom: S.zoom > 1, long: !!S.long, sound: !!A.on,
       kal: !!S.kal, rec: !!(SAVE.rec || CLIP), marks: !document.body.classList.contains('nomarks'), full: !!document.fullscreenElement,
       'v:kind': ['Ones and twos', KINC[S.kinby] + ' added', KINC[S.kinby] + ' mostly'][S.kind || 0], 'v:kinby': KINC[S.kinby], 'v:light': ['Amber, pale and blue', 'Visible light', 'Shifted by motion'][S.light || 0], 'v:theme': S.dark ? 'Dark' : 'Light',
-      'v:faint': ['Full', 'Fainter', 'Fainter still'][S.faint || 0], 'v:drift': F.wander ? 'Wandering' : 'On its cycle', 'v:avg': F.smooth ? 'Smoothed' : 'Square', 'v:mem': F.mem === 0 ? 'None' : 'About ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', wear: !!S.wear, land: !!S.land, bubbles: !!S.bubbles, 'v:bubk': BUBN[S.bubk], 'v:n': num(F.n), 'v:room': ROOMN[S.roomi] };      /* the shape, angle, circuits and voice show in their own menus */
+      'v:faint': ['Full', 'Fainter', 'Fainter still'][S.faint || 0], 'v:drift': F.wander ? 'Wandering' : 'On its cycle', 'v:avg': F.smooth ? 'Smoothed' : 'Square', 'v:mem': F.mem === 0 ? 'None' : 'About ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', wear: !!S.wear, land: !!S.land, bubbles: !!S.bubbles, 'v:bubk': BUBN[S.bubk], 'v:n': num(F.n), 'v:room': ROOMN[S.roomi], 'v:speed': SPEEDN[S.speedi] };      /* the shape, angle, circuits and voice show in their own menus */
     key = ''; for (k in st) { key += st[k] + '|'; }
     if (key === legLast) { return; }
     legLast = key;
@@ -2477,10 +2490,11 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       startAt(legend.hidden ? el('bar') : legend);
     }
     else if (k >= '1' && k <= '5') { crowd(CROWDS[+k - 1]); S.nYou = true; say(num(F.n) + ' dots.', 1800); }
-    else if (k === 's' || k === 'S') { S.slowmo = !S.slowmo; say(S.slowmo ? 'A quarter of the speed.' : 'Back to full speed.', 1800); }
+    else if (k === 's' || k === 'S') { speedTo(S.speedi < SPEED0 ? SPEED0 : 0); }      /* a quarter, or from any slower speed back as it began */
+    else if (k === 'slower' || k === 'faster') { speedStep(k === 'faster' ? 1 : -1); }
     else if (k === 'ArrowRight') {
       if (ev) { ev.preventDefault(); }
-      if (S.paused) { for (q = 0; q < 12; q++) { stepField(F, 0.8 / 60, null); paint(); } say(coarse ? 'Stepped on a moment. Tap the picture to carry on.' : 'Stepped on a moment. Press space to carry on.', 0); }
+      if (S.paused) { S.multi = false; for (q = 0; q < 12; q++) { stepField(F, 0.8 / 60, null); paint(); } say(coarse ? 'Stepped on a moment. Tap the picture to carry on.' : 'Stepped on a moment. Press space to carry on.', 0); }
       else { say(coarse ? 'Pause first, then Step moves it on.' : 'Pause first with space, then the right arrow steps it forward.', 2500); }
     }
     else if (k === 'd' || k === 'D') { F.held = !F.held; say(F.held ? 'Drift held: ' + mood() + '. It stays this way until you press ' + keyName('D', 'Hold the drift') + ' again.' : 'The drift goes on.', F.held ? 4500 : 1800); }
