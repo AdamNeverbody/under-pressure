@@ -270,7 +270,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     <li data-g="ground" class="r"><button type="button" class="nm" data-k="e"><b>The opposite colour</b><span class="k"><kbd>E</kbd></span></button><p class="d">The same ground, for a dot straight across the ring of colours. The ring moves to it.</p></li>
     <li data-g="looking" class="r"><h3>Looking</h3><button type="button" class="nm" data-k="v" data-s="follow" aria-pressed="false"><b>Ride along</b><span class="k"><kbd>V</kbd></span></button><p class="d">Watch from the dot nearest where you last pointed or touched: it stays still, and everything else moves round it. Press again to come back.</p></li>
     <li data-g="looking" class="r"><button type="button" class="nm" data-k="z" data-s="zoom" aria-pressed="false"><b>Zoom</b><span class="k"><kbd>Z</kbd></span></button><p class="d">Zoom in three times where you last pointed or touched, or back out.</p></li>
-    <li data-g="looking" class="r"><button type="button" class="nm" data-k="x" data-s="v:light"><b>Colours</b><span class="v"></span><span class="k"><kbd>X</kbd></span></button><p class="d"><i>Shifted by motion</i> (the first choice): each dot in a rainbow colour of its own, bluer while it comes toward the middle of the screen, or toward the dot you ride along with, and redder while it goes away. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest" hidden><i>Amber, pale and blue:</i> each dot in the colour of its own character, with no shift. <i>Visible light:</i> the rainbow colours, with no shift. Bubbles take the colour of the dots they hold (on Amber, pale and blue, paler when those dots are mixed), and on Shifted by motion each part of a ring shifts the same way, as it turns and drifts.</div></li>
+    <li data-g="looking" class="r"><button type="button" class="nm" data-k="x" data-s="v:light"><b>Colours</b><span class="v"></span><span class="k"><kbd>X</kbd></span></button><p class="d"><i>Shifted by motion</i> (the first choice): each dot in a rainbow colour of its own, bluer while it comes toward the middle of the screen, or toward the dot you ride along with, and redder while it goes away. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest" hidden><i>Amber, pale and blue:</i> each dot in the colour of its own character, with no shift. <i>Visible light:</i> the rainbow colours, with no shift. <i>Familiarity:</i> each dot blue while it keeps to the way it has come over about the last second, pale as it is turned aside, and amber as it is turned back; its label gives the share going more along that way than across it. It is only read from the dots: how they move is not changed. Bubbles take the colour of the dots they hold (on Amber, pale and blue, paler when those dots are mixed), on Shifted by motion each part of a ring shifts the same way, as it turns and drifts, and on Familiarity a ring takes the colour of how far its own heading holds.</div></li>
     <li data-g="looking" class="r"><button type="button" class="nm" data-k="8" data-s="kal" aria-pressed="false"><b>Kaleidoscope</b><span class="k"><kbd>8</kbd></span></button><p class="d">One twelfth of the picture, turned and mirrored six times round. Most of what you see then isn’t where anything really is.</p></li>
     <li data-g="looking" class="r"><button type="button" class="nm" data-k="l" data-s="v:theme"><b>Light or dark</b><span class="v"></span><span class="k"><kbd>L</kbd></span></button><p class="d">Light on a dark ground, or ink on paper.</p></li>
     <li data-g="looking" class="r"><button type="button" class="nm" data-k="b" data-s="v:faint"><b>Fainter</b><span class="v"></span><span class="k"><kbd>B</kbd></span></button><p class="d">Draw the dots fainter, so the crowded middles of clumps keep their colour.</p></li>
@@ -689,7 +689,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   var V = document.getElementById('v'), vx = V.getContext('2d'), hint = document.getElementById('hint'), legend = document.getElementById('legend'), legBody = legend.querySelector('.body'), keysBtn = document.getElementById('keys');
   var T = document.createElement('canvas'), tx = T.getContext('2d'), B = document.createElement('canvas'), bx = B.getContext('2d');
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var CAP = 32000, CROWDS = [4000, 9000, 16000, 24000, 32000], NB = 36, NSB = 48, SHIFTC = 0.45;
+  var CAP = 32000, CROWDS = [4000, 9000, 16000, 24000, 32000], NB = 36, NSB = 48, SHIFTC = 0.45, FAMT = 1, FAMK = 0.7071;      /* familiarity: the way a dot has come is read over about FAMT of the field's time, and it keeps its heading while it goes more along that way than across it (FAMK) */
   var S = { F: null, u: 1, ps: 1, cw: 0, ch: 0, dark: true, bg: 'rgb(8,22,38)', ink: 'rgb(232,240,247)', cols: [], order: null, starts: null, paused: reduce, raf: 0, last: 0, slow: 0, frames: 0,
     long: false, wear: false, land: false, landOf: -1, hintT: 0, legT: 0, zoom: 1, zx: 0, zy: 0, follow: -1, cx: 0, cy: 0, pcx: 0, pcy: 0 };
   var ptr = { down: false, x: 0, y: 0, sign: 1, sx: -1, sy: -1 };
@@ -781,6 +781,8 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       S.cols.push('rgb(' + Math.round(a[0] + (c[0] - a[0]) * f) + ',' + Math.round(a[1] + (c[1] - a[1]) * f) + ',' + Math.round(a[2] + (c[2] - a[2]) * f) + ')');
     }
     S.spec = []; for (b = 0; b < NSB; b++) { S.spec.push(spectral((b + 0.5) / NSB, S.dark ? 1 : 0.6)); }
+    S.famc = [];      /* familiarity, in the page's own three colours: amber turned back, pale turned aside, blue keeping its heading */
+    for (b = 0; b < NSB; b++) { p = (b + 0.5) / NSB * 2; k = Math.floor(p); f = p - k; a = st[k]; c = st[k + 1]; S.famc.push('rgb(' + Math.round(a[0] + (c[0] - a[0]) * f) + ',' + Math.round(a[1] + (c[1] - a[1]) * f) + ',' + Math.round(a[2] + (c[2] - a[2]) * f) + ')'); }
     clearTrails();
     if (S.paused && S.F) { show(); }
   }
@@ -949,6 +951,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
         b.col = mixc(S.cols[Math.min(NB - 1, (a * NB) | 0)], S.ink, m); return b.col;
       }
       s0 = 0.22 + 0.56 * b.hs;
+      if (S.light === 3) { m = inner ? b.holdIn : b.hold; b.col = S.famc[sbin(0.5 + 0.5 * (m === undefined ? 1 : m))]; return b.col; }      /* on Familiarity a ring takes the colour of how far its own heading holds, as the page reads it */
       if (S.light !== 2) { b.col = S.spec[sbin(s0)]; return b.col; }
       bx = wrapd(b.x - S.cx, F.w); by = wrapd(b.y - S.cy, F.h);
       er = Math.sqrt(bx * bx + by * by) + 1e-4; z = ((b.dvx - ovx) * bx + (b.dvy - ovy) * by) / (er * SHIFTC); z = z > 1 ? 1 : z < -1 ? -1 : z;
@@ -1235,13 +1238,31 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     k = (wl < 420 ? 0.5 + 0.5 * (wl - 400) / 20 : wl > 680 ? 0.6 + 0.4 * (700 - wl) / 20 : 1) * dim;
     return 'rgb(' + Math.round(255 * Math.pow(r * k, 0.8)) + ',' + Math.round(255 * Math.pow(g * k, 0.8)) + ',' + Math.round(255 * Math.pow(b * k, 0.8)) + ')';
   }
+  /* Familiarity, a reading only: each dot's way now set against the way it has come (its heading, read looking back, the newest counting
+     most, over about FAMT of the field's time), from 1 while it keeps to it, through 0 turned aside, to -1 turned back. The field is only
+     read. Begun afresh when the crowd or the field changes: every dot's way so far is then its way now, as it is after any long gap. */
+  function familiar() {
+    var F = S.F, n = F.n, i, k, vx, vy, hx, hy, d, f, kept = 0, gap;
+    if (!S.fam) { S.fam = new Float32Array(CAP); S.hx = new Float32Array(CAP); S.hy = new Float32Array(CAP); }
+    gap = F.t - S.hT;
+    if (S.hF !== F || S.hn !== n || !(gap >= 0)) { S.hF = F; S.hn = n; gap = 0; for (i = 0; i < n; i++) { S.hx[i] = F.vx[i]; S.hy[i] = F.vy[i]; } }
+    S.hT = F.t; k = Math.exp(-gap / FAMT);
+    for (i = 0; i < n; i++) {
+      vx = F.vx[i]; vy = F.vy[i];
+      hx = S.hx[i] = k * S.hx[i] + (1 - k) * vx; hy = S.hy[i] = k * S.hy[i] + (1 - k) * vy;
+      d = Math.sqrt((vx * vx + vy * vy) * (hx * hx + hy * hy));
+      f = d > 1e-12 ? (vx * hx + vy * hy) / d : 1; if (f > 1) { f = 1; } else if (f < -1) { f = -1; }
+      S.fam[i] = f; if (f > FAMK) { kept += 1; }
+    }
+    S.famShare = n ? kept / n : 0;
+  }
   function shade(cx, cy) {                       /* sort the positions by the colour each shows from where it is read */
     var F = S.F, n = F.n, w = F.w, h = F.h, hw = w / 2, hh = h / 2, i, b, ex, ey, r, z, s, f = S.follow, ovx = f >= 0 && f < n ? F.vx[f] : 0, ovy = f >= 0 && f < n ? F.vy[f] : 0, shift = S.light === 2, st, bk;
     if (!S.bk) { S.bk = new Uint8Array(CAP); S.ord2 = new Int32Array(CAP); S.st2 = new Int32Array(NSB + 1); S.fill2 = new Int32Array(NSB); }
-    st = S.st2; bk = S.bk;
+    st = S.st2; bk = S.bk; var fam = S.light === 3; if (fam) { familiar(); }
     for (b = 0; b <= NSB; b++) { st[b] = 0; }
     for (i = 0; i < n; i++) {
-      s = 0.22 + 0.56 * (1 - Math.abs(2 * F.ch[i] - 1));             /* character runs round a ring, so it goes up the spectrum and back */
+      s = fam ? 0.5 + 0.5 * S.fam[i] : 0.22 + 0.56 * (1 - Math.abs(2 * F.ch[i] - 1));             /* character runs round a ring, so it goes up the spectrum and back; on Familiarity, how far it keeps its heading, from amber to blue */
       if (shift) {
         ex = F.x[i] - cx; if (ex > hw) { ex -= w; } else if (ex < -hw) { ex += w; }
         ey = F.y[i] - cy; if (ey > hh) { ey -= h; } else if (ey < -hh) { ey += h; }
@@ -1268,7 +1289,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     tx.globalCompositeOperation = S.dark ? 'lighter' : 'multiply'; tx.globalAlpha = (S.dark ? 0.5 : 0.4) * [1, 0.55, 0.3][S.faint || 0];
     tx.lineWidth = Math.max(1, 1.15 * S.ps) * (S.zoom > 1 ? 1.7 : 1); tx.lineCap = 'round'; if (S.hair && tx.lineWidth > 1 && tx.globalAlpha * tx.lineWidth <= 1) { tx.globalAlpha *= tx.lineWidth; tx.lineWidth = 1; }      /* one pixel wide, once taken: far cheaper in some browsers, their light raised as many times as they were thinned; where one pixel cannot carry that much light (zoomed in, on a finer screen), drawn as before */
     var order = S.order, starts = S.starts, cols = S.cols, nb = NB;
-    if (S.light) { shade(cx, cy); order = S.ord2; starts = S.st2; cols = S.spec; nb = NSB; }
+    if (S.light) { shade(cx, cy); order = S.ord2; starts = S.st2; cols = S.light === 3 ? S.famc : S.spec; nb = NSB; }
     for (b = 0; b < nb; b++) {
       tx.strokeStyle = cols[b]; tx.beginPath();
       for (q = starts[b]; q < starts[b + 1]; q++) {
@@ -2197,7 +2218,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     if (S.zoom > 1) { add('Zoomed in', back('z', function () { return S.zoom <= 1; })); }
     if (S.kind) { add('Kin: ' + KINW[S.kinby] + (S.kind === 1 ? ' added' : ' mostly'), back('c', function () { return !S.kind; })); }
     if (!S.kind && S.kinby !== 3) { add('Kin by ' + KINW[S.kinby], back('kinby', function () { return S.kinby === 3; })); }
-    if (S.light !== 2) { add(S.light === 0 ? 'Amber, pale and blue' : 'Visible light', back('x', function () { return S.light === 2; })); }
+    if (S.light !== 2) { add(S.light === 0 ? 'Amber, pale and blue' : S.light === 1 ? 'Visible light' : 'Familiarity', back('x', function () { return S.light === 2; })); }
     if (S.kal && !onBar(kalBtn)) { add('Kaleidoscope', back('8', function () { return !S.kal; })); }
     if (S.themed && S.dark !== S.dark0) { add(S.dark ? 'Light on dark' : 'Ink on paper', themeBack); }
     if (S.long) { add('Longer trails', back('t', function () { return !S.long; })); }
@@ -2227,12 +2248,14 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     joined = t.map(function (o) { return o.w; }).join('|');
     if (joined !== lastTags) {
       lastTags = joined;
-      while (tagsEl.firstChild) { tagsEl.removeChild(tagsEl.firstChild); }
+      while (tagsEl.firstChild) { tagsEl.removeChild(tagsEl.firstChild); } S.famEl = null;
       for (i = 0; i < t.length; i++) {
         li = document.createElement('li'); b = document.createElement('button'); b.setAttribute('type', 'button'); b.setAttribute('data-i', String(i)); b.setAttribute('aria-label', 'Undo: ' + t[i].w);
-        b.textContent = t[i].w; x = document.createElement('span'); x.className = 'x'; x.setAttribute('aria-hidden', 'true'); x.textContent = '×'; b.appendChild(x); li.appendChild(b); tagsEl.appendChild(li);
+        b.textContent = t[i].w; if (t[i].w === 'Familiarity') { b.textContent = ''; c = document.createElement('span'); c.textContent = t[i].w; S.famEl = document.createElement('span'); c.appendChild(S.famEl); b.appendChild(c); }      /* its share, kept up to date below */
+        x = document.createElement('span'); x.className = 'x'; x.setAttribute('aria-hidden', 'true'); x.textContent = '×'; b.appendChild(x); li.appendChild(b); tagsEl.appendChild(li);
       }
     }
+    if (S.famEl) { var fw = S.famShare === undefined ? '' : ': ' + Math.round(100 * S.famShare) + '% keeping their heading'; if (S.famEl.textContent !== fw) { S.famEl.textContent = fw; } }      /* the share keeping their heading, about five times a second */
     pressBtn.setAttribute('aria-pressed', !S.bubbles && !S.spell && !S.wave && !S.drawIn ? 'true' : 'false'); drawBtn.setAttribute('aria-pressed', !S.bubbles && !S.spell && !S.wave && S.drawIn ? 'true' : 'false'); spellBtn.setAttribute('aria-pressed', S.spell ? 'true' : 'false'); waveBtn.setAttribute('aria-pressed', S.wave ? 'true' : 'false'); bubBtn.setAttribute('aria-pressed', S.bubbles ? 'true' : 'false');
     if (waveBtn.parentNode.classList.contains('waving') !== !!S.wave) {      /* on a narrow bar Wave takes Spell's place while it is chosen, and a keyboard's place on the one goes to the other */
       e = document.activeElement; waveBtn.parentNode.classList.toggle('waving', !!S.wave);
@@ -2384,7 +2407,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     var F = S.F, st, key, i, e, k, v, t;
     st = { spell: !!S.spell, wave: !!S.wave, drawin: !!S.drawIn, paused: !!S.paused, held: !!F.held, follow: S.follow >= 0, zoom: S.zoom > 1, long: !!S.long, sound: !!A.on,
       kal: !!S.kal, rec: !!(SAVE.rec || CLIP), marks: !document.body.classList.contains('nomarks'), full: !!document.fullscreenElement,
-      'v:kind': ['Ones and twos', KINC[S.kinby] + ' added', KINC[S.kinby] + ' mostly'][S.kind || 0], 'v:kinby': KINC[S.kinby], 'v:light': ['Amber, pale and blue', 'Visible light', 'Shifted by motion'][S.light || 0], 'v:theme': S.dark ? 'Dark' : 'Light',
+      'v:kind': ['Ones and twos', KINC[S.kinby] + ' added', KINC[S.kinby] + ' mostly'][S.kind || 0], 'v:kinby': KINC[S.kinby], 'v:light': ['Amber, pale and blue', 'Visible light', 'Shifted by motion', 'Familiarity'][S.light || 0], 'v:theme': S.dark ? 'Dark' : 'Light',
       'v:faint': ['Full', 'Fainter', 'Fainter still'][S.faint || 0], 'v:drift': F.wander ? 'Wandering' : 'On its cycle', 'v:avg': F.smooth ? 'Smoothed' : 'Square', 'v:mem': F.mem === 0 ? 'None' : 'About ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', wear: !!S.wear, land: !!S.land, bubbles: !!S.bubbles, 'v:bubk': BUBN[S.bubk], 'v:n': num(F.n), 'v:room': ROOMN[S.roomi], 'v:speed': SPEEDN[S.speedi] };      /* the shape, angle, circuits and voice show in their own menus */
     key = ''; for (k in st) { key += st[k] + '|'; }
     if (key === legLast) { return; }
@@ -2596,8 +2619,8 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     else if (k === 't' || k === 'T') { S.long = !S.long; say(S.long ? 'Longer trails.' : 'Shorter trails.', 1800); }
     else if (k === 'h' || k === 'H') { setLegend(legend.hidden); startAt(legend.hidden ? el('bar') : legend); }
     else if (k === 'x' || k === 'X') {
-      S.light = ((S.light || 0) + 1) % 3;
-      say(S.light === 0 ? 'Colours: amber, pale and blue, each dot in the colour of its own character, with no shift.' : S.light === 1 ? 'Visible light: each dot a rainbow colour of its own, with no shift.' : 'Shifted by motion: dots coming toward the middle of the screen turn bluer, and dots going away turn redder; the rings of bubbles shift the same way as they turn and drift. Press ' + keyName('V', 'Ride along') + ' to watch from one dot instead.', S.light === 2 ? 6000 : 3000);
+      S.light = [1, 3, 0, 2][S.light || 0];      /* amber, pale and blue; visible light; familiarity; then shifted by motion again, as the page opens */
+      say(S.light === 3 ? 'Familiarity: each dot blue while it keeps to the way it has come over about the last second, pale as it is turned aside, and amber as it is turned back; a ring by how far its own heading holds. The label gives the share keeping their heading.' : S.light === 0 ? 'Colours: amber, pale and blue, each dot in the colour of its own character, with no shift.' : S.light === 1 ? 'Visible light: each dot a rainbow colour of its own, with no shift.' : 'Shifted by motion: dots coming toward the middle of the screen turn bluer, and dots going away turn redder; the rings of bubbles shift the same way as they turn and drift. Press ' + keyName('V', 'Ride along') + ' to watch from one dot instead.', S.light >= 2 ? 6000 : 3000);
     }
     else if (k === '8' || k === '*') { S.kal = !S.kal; show(); say(S.kal ? 'Kaleidoscope: one twelfth of the picture, turned and mirrored six times round.' : 'The picture as it really is.', 4500); }
     else if (k === 'p' || k === 'P') { still(); }
