@@ -263,7 +263,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     <li data-g="drift" class="r"><h3>The drift</h3><p class="note">Who is drawn to whom changes slowly: this is the drift. <button type="button" class="more" aria-expanded="false">More about this</button></p><div class="rest note" hidden>For a while each dot is drawn toward dots like itself, and they gather into clumps. Then each is drawn after dots unlike itself, and they stream. The line along the top shows where it is, from streaming at the left to gathering at the right.</div><button type="button" class="nm" data-k="d" data-s="held" aria-pressed="false"><b>Hold the drift</b><span class="k"><kbd>D</kbd></span></button><p class="d">Stop it where it is, so the dots go on being drawn the way they are now. Press again to let it go on. While it is held, the dot on the top line is hollow.</p></li>
     <li data-g="drift" class="r"><button type="button" class="nm" data-k="w" data-s="v:drift"><b>Cycle or wander</b><span class="v"></span><span class="k"><kbd>W</kbd></span></button><p class="d"><i>On its cycle</i>, the drift swings between streaming and gathering about every three minutes. <i>Wandering</i>, it moves by chance instead, over the same range at about the same pace, and never comes round the same way twice.</p></li>
     <li data-g="drift" class="r"><div class="nm"><b>Through the cycle</b><span class="two"><button type="button" data-k="[">Back</button><button type="button" data-k="]">Forward</button></span><span class="k"><kbd>[</kbd> and <kbd>]</kbd></span></div><p class="d">Jump back or forward along the drift, about twenty seconds at a time.</p></li>
-    <li data-g="ground" class="r"><h3>The ground</h3><p class="note">The ground is what the dots move over. It can remember where they have been.</p><button type="button" class="nm" data-k="g" data-s="v:mem"><b>Ground memory</b><span class="v"></span><span class="k"><kbd>G</kbd></span></button><p class="d">How long the ground remembers where dots have been: not at all (the first choice), or fading over about 2, 4, 15 or 45 seconds. With a memory, each dot is drawn by where the others have been lately, not only by where they are now.</p></li>
+    <li data-g="ground" class="r"><h3>The ground</h3><p class="note">The ground is what the dots move over. It can remember where they have been, and which way they went.</p><button type="button" class="nm" data-k="g" data-s="v:mem"><b>Ground memory</b><span class="v"></span><span class="k"><kbd>G</kbd></span></button><p class="d">How long the ground remembers where dots have been: not at all (the first choice), or fading over about 2, 4, 15 or 45 seconds. With a memory, each dot is drawn by where the others have been lately, not only by where they are now.</p><button type="button" class="nm" data-k="trail" data-s="v:trail"><b>Trails</b><span class="v"></span></button><p class="d">Whether the ground also remembers which way the dots went: not at all (the first choice), or fading over about 4, 15 or 45 seconds. With trails, a dot passing a place is turned a little toward the way the ones before it went there, the more so the busier the place has been. A trail that is used stays fresh; one that is not fades.</p></li>
     <li data-g="ground" class="r"><button type="button" class="nm" data-k="y" data-s="wear" aria-pressed="false"><b>Show the ground</b><span class="k"><kbd>Y</kbd></span></button><p class="d">Shade the ground where dots crowd. With a memory, it shows where they have crowded lately.</p></li>
     <li data-g="ground" class="r"><button type="button" class="nm" data-k="u" data-s="land" aria-pressed="false"><b>The ground for one dot</b><span class="k"><kbd>U</kbd></span></button><p class="d">Ring one dot and colour the ground for it: amber where it is drawn, blue where it is turned away. The first time, it is the dot nearest where you last pointed or touched.</p></li>
     <li data-g="ground" class="r"><button type="button" class="nm" data-k="q"><b>Another colour</b><span class="k"><kbd>Q</kbd></span></button><p class="d">The same ground, for a dot about a third of the way round the ring of colours. The ring moves to it.</p></li>
@@ -336,6 +336,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       }
     }
   }
+  var TRAILK = 6;      /* trails (20 December): how hard the way the ground remembers draws each dot's way toward it where the place has been very busy; half that where it has been as busy as on average */
   var FAMDRV = 2.4;      /* how hard a fractured family is driven round its middle in its way, as a single bubble's ring chases its tail: off the page, with no drive a family's parallel decayed and it broke again as soon as its grace was up */
   var LEANK = 6;      /* how steep a bubble's ground is at its middle. Off the page, in a 3/3 bubble held parallel, 4 to 8 s after it dropped: at 2.2 the slope was lost in the dots' own pressing apart; at 6 a sinkhole held 65 to 68% of its dots in its inner half (flat, 38 to 47%) and a mountain 22 to 25%; at 12 the dots overshot the middle */
   var HELDK = 18;      /* how hard a held parallel pushes a member back, per unit of the field's time and of straying: off the page, at 4 shapes fell apart in a second and a half, at 30 a bubble at 2,848 positions never ended, at 18 round ones lasted 25 to 45 seconds and shapes 14 to 30 */
@@ -345,6 +346,11 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     var C1 = F.C1, S1 = F.S1, C2 = F.C2, S2 = F.S2, C3 = F.C3, S3 = F.S3, three = F.k3 > 0, sc = g / n;
     if (!F.A) { F.A = [new Float32Array(g), new Float32Array(g), new Float32Array(g), new Float32Array(g), new Float32Array(g), new Float32Array(g)]; F.W = new Float32Array(g); F.Dn = new Float32Array(g); }
     var Dn = F.Dn, Wr = F.W, keepF, addF, q, AA, CC;
+    var trail = F.trail > 0, TXn = null, TYn = null, keepT, addT, tu, tv, td, tk;      /* trails (20 December): the ways pressed into the ground this step, and what it remembers of them */
+    if (trail) {
+      if (!F.tx || F.tx.length !== g) { F.tx = new Float32Array(g); F.ty = new Float32Array(g); F.td = new Float32Array(g); F.txb = new Float32Array(g); F.tyb = new Float32Array(g); F.tdb = new Float32Array(g); F.txn = new Float32Array(g); F.tyn = new Float32Array(g); }      /* made when first wanted, and anew for another size: a new ground remembers no way */
+      TXn = F.txn; TYn = F.tyn; for (i = 0; i < g; i++) { TXn[i] = 0; TYn[i] = 0; }
+    }
     for (i = 0; i < g; i++) { C1[i] = 0; S1[i] = 0; C2[i] = 0; S2[i] = 0; C3[i] = 0; S3[i] = 0; Dn[i] = 0; }
     var more = F.km > 0 && F.mm > 0, Cm = null, Sm = null, mth, am, bm, pullm = 0, GMx0, GMx1, GMy0, GMy1;      /* kin a fifth, a seventh or a ninth of the way round the ring, in the threes' place (Kin by, 18 December) */
     if (more) {
@@ -372,6 +378,10 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
         Cm[a] += F.cm[i] * wa; Cm[b] += F.cm[i] * wb; Cm[c] += F.cm[i] * wc; Cm[d] += F.cm[i] * wd;
         Sm[a] += F.sm[i] * wa; Sm[b] += F.sm[i] * wb; Sm[c] += F.sm[i] * wc; Sm[d] += F.sm[i] * wd;
       }
+      if (trail) {                                       /* trails: the way each one goes, pressed into the ground as where it is */
+        TXn[a] += F.vx[i] * wa; TXn[b] += F.vx[i] * wb; TXn[c] += F.vx[i] * wc; TXn[d] += F.vx[i] * wd;
+        TYn[a] += F.vy[i] * wa; TYn[b] += F.vy[i] * wb; TYn[c] += F.vy[i] * wc; TYn[d] += F.vy[i] * wd;
+      }
     }
     /* The ground can be impressed. What it holds at each place is the mark of who has passed there lately, the newest counting most,
        and it fades at a steady rate where no one goes. So each position answers to where the others have been, and not only to where they are. */
@@ -388,6 +398,11 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     blur(C1, F.tmp, gw, gh, br1, bp1); blur(S1, F.tmp, gw, gh, br1, bp1); blur(C2, F.tmp, gw, gh, br2, bp2); blur(S2, F.tmp, gw, gh, br2, bp2);
     if (three) { blur(C3, F.tmp, gw, gh, br2, bp2); blur(S3, F.tmp, gw, gh, br2, bp2); }
     if (more) { blur(Cm, F.tmp, gw, gh, br2, bp2); blur(Sm, F.tmp, gw, gh, br2, bp2); }      /* the odd kin averaged as the threes are */
+    if (trail) {      /* trails: the ground impressed with the way the dots go, as with who goes there. What it holds at each place is the ways of those who passed lately, and how busy it has been, the newest counting most, fading at a steady rate where no one goes; both read over the threes' patch */
+      keepT = Math.exp(-dt / F.trail); addT = 1 - keepT;
+      for (i = 0; i < g; i++) { F.tx[i] = keepT * F.tx[i] + addT * TXn[i]; F.ty[i] = keepT * F.ty[i] + addT * TYn[i]; F.td[i] = keepT * F.td[i] + addT * Dn[i]; F.txb[i] = F.tx[i]; F.tyb[i] = F.ty[i]; F.tdb[i] = F.td[i]; }
+      blur(F.txb, F.tmp, gw, gh, br2, bp2); blur(F.tyb, F.tmp, gw, gh, br2, bp2); blur(F.tdb, F.tmp, gw, gh, br2, bp2);
+    }
     /* the slope of every field, worked out once at each place, so that the push on a position changes smoothly as it moves */
     var fields = [C1, S1, C2, S2, C3, S3], k, src, GX, GY, xx, yy, row, up, dn;
     for (k = 0; k < (three ? 6 : 4); k++) {
@@ -571,6 +586,13 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
         am = (F.cm[i] * cp3 - F.sm[i] * sp3) * pullm; bm = (F.sm[i] * cp3 + F.cm[i] * sp3) * pullm;
         fx += am * (GMx0[a] * wa + GMx0[b] * wb + GMx0[c] * wc + GMx0[d] * wd) + bm * (GMx1[a] * wa + GMx1[b] * wb + GMx1[c] * wc + GMx1[d] * wd);
         fy += am * (GMy0[a] * wa + GMy0[b] * wb + GMy0[c] * wc + GMy0[d] * wd) + bm * (GMy1[a] * wa + GMy1[b] * wb + GMy1[c] * wc + GMy1[d] * wd);
+      }
+      if (trail) {                                       /* trails: the way remembered here is the ways of those who passed lately, taken together; each dot's way is drawn toward it, the more the busier the place has been */
+        td = F.tdb[a] * wa + F.tdb[b] * wb + F.tdb[c] * wc + F.tdb[d] * wd;
+        if (td > 1e-6) {
+          tu = (F.txb[a] * wa + F.txb[b] * wb + F.txb[c] * wc + F.txb[d] * wd) / td; tv = (F.tyb[a] * wa + F.tyb[b] * wb + F.tyb[c] * wc + F.tyb[d] * wd) / td;
+          tk = TRAILK * td / (td + 1); fx += tk * (tu - F.vx[i]); fy += tk * (tv - F.vy[i]);
+        }
       }
       fx += F.qx[i]; fy += F.qy[i];
       if (ptr && ptr.down) {                          /* an outside pressure, pressing away or drawing in */
@@ -807,7 +829,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     var keep = S.F, n = keep ? keep.n : (w * h < 500000 ? 6000 : 16000);
     S.F = makeField(CAP, n, w / S.u, h / S.u, S.seed);
     if (keep) {
-      S.F.room = keep.room; S.F.t = keep.t; S.F.tc = keep.tc; S.F.held = keep.held; S.F.k1 = keep.k1; S.F.k2 = keep.k2; S.F.k3 = keep.k3; S.F.mem = keep.mem; S.F.wander = keep.wander; S.F.smooth = keep.smooth; S.F.mix = keep.mix; S.F.wx = keep.wx; S.F.wx2 = keep.wx2; S.F.wx3 = keep.wx3; S.F.w3 = keep.w3; S.F.bub = keep.bub; if (keep.km) { S.F.km = keep.km; S.F.mm = keep.mm; }
+      S.F.room = keep.room; S.F.t = keep.t; S.F.tc = keep.tc; S.F.held = keep.held; S.F.k1 = keep.k1; S.F.k2 = keep.k2; S.F.k3 = keep.k3; S.F.mem = keep.mem; S.F.trail = keep.trail; S.F.wander = keep.wander; S.F.smooth = keep.smooth; S.F.mix = keep.mix; S.F.wx = keep.wx; S.F.wx2 = keep.wx2; S.F.wx3 = keep.wx3; S.F.w3 = keep.w3; S.F.bub = keep.bub; if (keep.km) { S.F.km = keep.km; S.F.mm = keep.mm; }
       if (keep.wav) { S.F.wav = keep.wav; for (i = 0; i < keep.wav.length; i++) { keep.wav[i].x %= S.F.w; keep.wav[i].y %= S.F.h; } }      /* the waves out go on spreading, each from where it was sent */
       for (i = 0; i < CAP; i++) { S.F.x[i] = keep.x[i] % S.F.w; S.F.y[i] = keep.y[i] % S.F.h; S.F.px[i] = S.F.x[i]; S.F.py[i] = S.F.y[i]; S.F.vx[i] = keep.vx[i]; S.F.vy[i] = keep.vy[i]; }
     }
@@ -2191,6 +2213,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     back('kinby', function () { return S.kinby === 3; })();
     back('j', function () { return !S.F.smooth; })();
     back('g', function () { return S.F.mem === (L.mem || 0); })();
+    back('trail', function () { return !S.F.trail; })();      /* no trails in a Look for */
     back('d', function () { return !S.F.held; })();
     if (L.wander) { back('w', function () { return S.F.wander; })(); }
     else { back('w', function () { return !S.F.wander; })(); F.mix = 0; F.tc = L.tc; }
@@ -2199,7 +2222,8 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     setLegend(false); if (kb) { keysBtn.focus(); }
     say(L.w, 7000);
   }
-  function changed() {      /* the settings changed in More, or by its keys, and not shown on the bar: each in words, with what puts it back as it began */
+  function trailSecs(m) { return m === 3 ? '4' : m === 12 ? '15' : '45'; }      /* trails (20 December): about how many seconds the ground keeps the way */
+function changed() {      /* the settings changed in More, or by its keys, and not shown on the bar: each in words, with what puts it back as it began */
     var F = S.F, t = [];
     function add(w, undo) { t.push({ w: w, undo: undo }); }
     if (S.bubbles && S.shape) { add('Shape: ' + ['', 'shaped by the share', 'stacked 4, 3, 2', 'angled at ' + BANG[S.angle] + '°'][S.shape], back('9', function () { return !S.shape; })); }
@@ -2214,6 +2238,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     if (S.wear) { add('Ground shown', back('y', function () { return !S.wear; })); }
     if (S.land) { add('Ground for the ringed dot', back('u', function () { return !S.land; })); }
     if (F.mem) { add('Ground remembers about ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', back('g', function () { return !S.F.mem; })); }
+    if (F.trail) { add('Trails about ' + trailSecs(F.trail) + ' s', back('trail', function () { return !S.F.trail; })); }
     if (S.follow >= 0) { add('Riding along with one dot', back('v', function () { return S.follow < 0; })); }
     if (S.zoom > 1) { add('Zoomed in', back('z', function () { return S.zoom <= 1; })); }
     if (S.kind) { add('Kin: ' + KINW[S.kinby] + (S.kind === 1 ? ' added' : ' mostly'), back('c', function () { return !S.kind; })); }
@@ -2408,7 +2433,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     st = { spell: !!S.spell, wave: !!S.wave, drawin: !!S.drawIn, paused: !!S.paused, held: !!F.held, follow: S.follow >= 0, zoom: S.zoom > 1, long: !!S.long, sound: !!A.on,
       kal: !!S.kal, rec: !!(SAVE.rec || CLIP), marks: !document.body.classList.contains('nomarks'), full: !!document.fullscreenElement,
       'v:kind': ['Ones and twos', KINC[S.kinby] + ' added', KINC[S.kinby] + ' mostly'][S.kind || 0], 'v:kinby': KINC[S.kinby], 'v:light': ['Amber, pale and blue', 'Visible light', 'Shifted by motion', 'Familiarity'][S.light || 0], 'v:theme': S.dark ? 'Dark' : 'Light',
-      'v:faint': ['Full', 'Fainter', 'Fainter still'][S.faint || 0], 'v:drift': F.wander ? 'Wandering' : 'On its cycle', 'v:avg': F.smooth ? 'Smoothed' : 'Square', 'v:mem': F.mem === 0 ? 'None' : 'About ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', wear: !!S.wear, land: !!S.land, bubbles: !!S.bubbles, 'v:bubk': BUBN[S.bubk], 'v:n': num(F.n), 'v:room': ROOMN[S.roomi], 'v:speed': SPEEDN[S.speedi] };      /* the shape, angle, circuits and voice show in their own menus */
+      'v:faint': ['Full', 'Fainter', 'Fainter still'][S.faint || 0], 'v:drift': F.wander ? 'Wandering' : 'On its cycle', 'v:avg': F.smooth ? 'Smoothed' : 'Square', 'v:mem': F.mem === 0 ? 'None' : 'About ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', 'v:trail': F.trail ? 'About ' + trailSecs(F.trail) + ' s' : 'None', wear: !!S.wear, land: !!S.land, bubbles: !!S.bubbles, 'v:bubk': BUBN[S.bubk], 'v:n': num(F.n), 'v:room': ROOMN[S.roomi], 'v:speed': SPEEDN[S.speedi] };      /* the shape, angle, circuits and voice show in their own menus */
     key = ''; for (k in st) { key += st[k] + '|'; }
     if (key === legLast) { return; }
     legLast = key;
@@ -2524,6 +2549,11 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     else if (k === 'g' || k === 'G') {
       F.mem = F.mem === 0 ? 1.5 : F.mem === 1.5 ? 3 : F.mem === 3 ? 12 : F.mem === 12 ? 36 : 0;
       say(F.mem === 0 ? 'The ground remembers nothing. Each dot is drawn only by where the others are now.' : 'The ground remembers where dots have been, fading over about ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' seconds. Each dot is drawn by where the others have been lately.', 4200);
+    }
+    else if (k === 'trail') {      /* trails (20 December): none, then the ground remembering the way for about 4, 15 or 45 seconds, then none again */
+      F.trail = !F.trail ? 3 : F.trail === 3 ? 12 : F.trail === 12 ? 36 : 0;
+      if (F.trail === 3) { F.tx = null; }      /* begun afresh: a ground newly given trails remembers no way yet */
+      say(F.trail ? 'Trails: the ground remembers which way the dots went, fading over about ' + trailSecs(F.trail) + ' seconds. A dot passing a place is turned a little toward the way the ones before it went there.' : 'No trails: the ground keeps no way.', 4200);
     }
     else if (k === 'u' || k === 'U') {
       S.land = !S.land;
