@@ -264,6 +264,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     <li data-g="drift" class="r"><button type="button" class="nm" data-k="w" data-s="v:drift"><b>Cycle or wander</b><span class="v"></span><span class="k"><kbd>W</kbd></span></button><p class="d"><i>On its cycle</i>, the drift swings between streaming and gathering about every three minutes. <i>Wandering</i>, it moves by chance instead, over the same range at about the same pace, and never comes round the same way twice.</p></li>
     <li data-g="drift" class="r"><div class="nm"><b>Through the cycle</b><span class="two"><button type="button" data-k="[">Back</button><button type="button" data-k="]">Forward</button></span><span class="k"><kbd>[</kbd> and <kbd>]</kbd></span></div><p class="d">Jump back or forward along the drift, about twenty seconds at a time.</p></li>
     <li data-g="ground" class="r"><h3>The ground</h3><p class="note">The ground is what the dots move over. It can remember where they have been, and which way they went.</p><button type="button" class="nm" data-k="g" data-s="v:mem"><b>Ground memory</b><span class="v"></span><span class="k"><kbd>G</kbd></span></button><p class="d">How long the ground remembers where dots have been: not at all (the first choice), or fading over about 2, 4, 15 or 45 seconds. With a memory, each dot is drawn by where the others have been lately, not only by where they are now.</p><button type="button" class="nm" data-k="trail" data-s="v:trail"><b>Trails</b><span class="v"></span></button><p class="d">Whether the ground also remembers which way the dots went: not at all (the first choice), or fading over about 4, 15 or 45 seconds. With trails, a dot passing a place is turned a little toward the way the ones before it went there, the more so the busier the place has been. A trail that is used stays fresh; one that is not fades.</p></li>
+    <li data-g="ground" class="r"><button type="button" class="nm" data-k="#" data-s="walls" aria-pressed="false"><b>Walls</b><span class="k"><kbd>#</kbd></span></button><p class="d">Make the window's edges into walls. A dot that comes to one turns back, and nothing reaches across: not a dot's room, a press, a wave or a bubble. Press again to join the edges up, as the page opens, so that a dot that leaves by one side comes back at the opposite side.</p></li>
     <li data-g="ground" class="r"><button type="button" class="nm" data-k="y" data-s="wear" aria-pressed="false"><b>Show the ground</b><span class="k"><kbd>Y</kbd></span></button><p class="d">Shade the ground where dots crowd. With a memory, it shows where they have crowded lately.</p></li>
     <li data-g="ground" class="r"><button type="button" class="nm" data-k="u" data-s="land" aria-pressed="false"><b>The ground for one dot</b><span class="k"><kbd>U</kbd></span></button><p class="d">Ring one dot and colour the ground for it: amber where it is drawn, blue where it is turned away. The first time, it is the dot nearest where you last pointed or touched.</p></li>
     <li data-g="ground" class="r"><button type="button" class="nm" data-k="q"><b>Another colour</b><span class="k"><kbd>Q</kbd></span></button><p class="d">The same ground, for a dot about a third of the way round the ring of colours. The ring moves to it.</p></li>
@@ -323,6 +324,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   }
   function blur(a, tmp, gw, gh, r, passes) {
     var p, x, y, k, sum, row, inv = 1 / (2 * r + 1);
+    if (WALLS) { blurWalls(a, tmp, gw, gh, r, passes); return; }      /* walls (21 December): no patch reaches across an edge */
     for (p = 0; p < passes; p++) {
       for (y = 0; y < gh; y++) {
         row = y * gw; sum = 0;
@@ -333,6 +335,28 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
         sum = 0;
         for (k = -r; k <= r; k++) { sum += tmp[((k + gh) % gh) * gw + x]; }
         for (y = 0; y < gh; y++) { a[y * gw + x] = sum * inv; sum += tmp[((y + r + 1) % gh) * gw + x] - tmp[((y - r + gh) % gh) * gw + x]; }
+      }
+    }
+  }
+  /* Walls (21 December). As the page opens, the window's opposite edges join up: a dot that leaves by one side comes back at the
+     opposite side, and all that reaches round a dot (its room, the patches it reads, a press, a wave, a bubble) reaches across an
+     edge to the other side. With walls, the edges are where the dots' world ends: a dot that comes to one turns back from it, and
+     nothing reaches across. WALLS is 1 while there are walls; off, none of the walls' lines run. */
+  var WALLS = 0;
+  function blurWalls(a, tmp, gw, gh, r, passes) {      /* the patch at walls: what would fall beyond a wall is read from inside it, as in a mirror at the wall, so the patch keeps all that is pressed in */
+    var p, x, y, k, sum, row, inv = 1 / (2 * r + 1);
+    function mx(m) { return m < 0 ? -m - 1 : m >= gw ? 2 * gw - m - 1 : m; }
+    function my(m) { return m < 0 ? -m - 1 : m >= gh ? 2 * gh - m - 1 : m; }
+    for (p = 0; p < passes; p++) {
+      for (y = 0; y < gh; y++) {
+        row = y * gw; sum = 0;
+        for (k = -r; k <= r; k++) { sum += a[row + mx(k)]; }
+        for (x = 0; x < gw; x++) { tmp[row + x] = sum * inv; sum += a[row + mx(x + r + 1)] - a[row + mx(x - r)]; }
+      }
+      for (x = 0; x < gw; x++) {
+        sum = 0;
+        for (k = -r; k <= r; k++) { sum += tmp[my(k) * gw + x]; }
+        for (y = 0; y < gh; y++) { a[y * gw + x] = sum * inv; sum += tmp[my(y + r + 1) * gw + x] - tmp[my(y - r) * gw + x]; }
       }
     }
   }
@@ -363,6 +387,11 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       u = x[i] * icw; v = y[i] * ich; i0 = u | 0; j0 = v | 0; tx = u - i0; ty = v - j0;
       if (i0 >= gw) { i0 = gw - 1; tx = 1; } if (j0 >= gh) { j0 = gh - 1; ty = 1; }
       i1 = i0 + 1 === gw ? 0 : i0 + 1; j1 = j0 + 1 === gh ? 0 : j0 + 1;
+      if (WALLS) {      /* walls (21 December): each place the middle of its square of the window, a wall half a place beyond the last; a dot between the last place and a wall presses wholly into the last, and reads it alone */
+        u = x[i] * icw - 0.5; v = y[i] * ich - 0.5;
+        if (u <= 0) { i0 = 0; i1 = 0; tx = 0; } else if (u >= gw - 1) { i0 = gw - 1; i1 = gw - 1; tx = 0; } else { i0 = u | 0; i1 = i0 + 1; tx = u - i0; }
+        if (v <= 0) { j0 = 0; j1 = 0; ty = 0; } else if (v >= gh - 1) { j0 = gh - 1; j1 = gh - 1; ty = 0; } else { j0 = v | 0; j1 = j0 + 1; ty = v - j0; }
+      }
       a = j0 * gw + i0; b = j0 * gw + i1; c = j1 * gw + i0; d = j1 * gw + i1;
       wa = (1 - tx) * (1 - ty) * sc; wb = tx * (1 - ty) * sc; wc = (1 - tx) * ty * sc; wd = tx * ty * sc;
       C1[a] += F.c1[i] * wa; C1[b] += F.c1[i] * wb; C1[c] += F.c1[i] * wc; C1[d] += F.c1[i] * wd;
@@ -414,6 +443,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
           GY[row + xx] = (src[dn + xx] - src[up + xx]) * 0.5 * ich;
         }
       }
+      if (WALLS) { for (yy = 0; yy < gh; yy++) { row = yy * gw; GX[row] = (src[row + 1] - src[row]) * 0.5 * icw; GX[row + gw - 1] = (src[row + gw - 1] - src[row + gw - 2]) * 0.5 * icw; } for (xx = 0; xx < gw; xx++) { GY[xx] = (src[gw + xx] - src[xx]) * 0.5 * ich; GY[(gh - 1) * gw + xx] = (src[(gh - 1) * gw + xx] - src[(gh - 2) * gw + xx]) * 0.5 * ich; } }      /* walls (21 December): the slopes at a wall run along it, not through it */
     }
     if (more) {      /* the slopes of the odd kin's two fields, worked out as the others' are */
       for (k = 0; k < 2; k++) {
@@ -425,6 +455,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
             GY[xx + row] = (src[xx + dn] - src[xx + up]) * 0.5 * ich;
           }
         }
+        if (WALLS) { for (yy = 0; yy < gh; yy++) { row = yy * gw; GX[row] = (src[row + 1] - src[row]) * 0.5 * icw; GX[row + gw - 1] = (src[row + gw - 1] - src[row + gw - 2]) * 0.5 * icw; } for (xx = 0; xx < gw; xx++) { GY[xx] = (src[gw + xx] - src[xx]) * 0.5 * ich; GY[(gh - 1) * gw + xx] = (src[(gh - 1) * gw + xx] - src[(gh - 2) * gw + xx]) * 0.5 * ich; } }      /* walls (21 December): the slopes at a wall run along it, not through it */
       }
       GMx0 = F.gmx[0]; GMx1 = F.gmx[1]; GMy0 = F.gmy[0]; GMy1 = F.gmy[1];
     }
@@ -433,6 +464,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     var r0 = 0.0035 * F.room, hx = Math.max(1, Math.floor(w / r0)), hy = Math.max(1, Math.floor(h / r0)), hn = hx * hy, ihx = hx / w, ihy = hy / h;
     if (!F.head || F.head.length < hn) { F.head = new Int32Array(hn); }
     var head = F.head, next = F.next, qx = F.qx, qy = F.qy, hc, ci, cj, ni, nj, j, ddx, ddy, d2, dd, pf, r02 = r0 * r0, hw2 = w / 2, hh2 = h / 2, checks, hard = F.press;
+    if (WALLS) { hw2 = Infinity; hh2 = Infinity; }      /* walls (21 December): not the short way round, across an edge */
     for (i = 0; i < hn; i++) { head[i] = -1; }
     for (i = 0; i < n; i++) { qx[i] = 0; qy[i] = 0; ci = (x[i] * ihx) | 0; if (ci >= hx) { ci = hx - 1; } cj = (y[i] * ihy) | 0; if (cj >= hy) { cj = hy - 1; } hc = cj * hx + ci; next[i] = head[hc]; head[hc] = i; }
     for (i = 0; i < n; i++) {
@@ -440,6 +472,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       for (nj = -1; nj <= 1 && checks < 90; nj++) {
         for (ni = -1; ni <= 1 && checks < 90; ni++) {
           j = head[((cj + nj + hy) % hy) * hx + ((ci + ni + hx) % hx)];
+          if (WALLS && (cj + nj < 0 || cj + nj >= hy || ci + ni < 0 || ci + ni >= hx)) { j = -1; }      /* walls (21 December): no cell looked in beyond a wall */
           while (j >= 0 && checks < 90) {
             if (j > i) {
               checks++;
@@ -471,6 +504,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
        of all the going-round on the ring, how much goes its way, from -1 to 1.
        A bubble may be laid out as a line, a square, a block, a stack or an angle of little ones: each piece is a bubble in its own right, and the pieces
        alternate their ways round from the middle one, like gears on a checkerboard, so where two meet their rings run the same way. */
+    if (WALLS) { hw = Infinity; hh = Infinity; }      /* walls (21 December): no distance taken the short way round, across an edge: a press, a wave's ridge, a bubble and a family reach only as far as they are */
     var bub = F.bub, nbub = bub ? bub.length : 0, bi, bb, bcnt, bv, bg, bk, bs, bvt, bvs, br2, bri2, bro2, btx, bty, bd, bcc, bvti, bvsi, brc, bj, bo, fm, fk, dgx, dgy, bl = null, BC, BA, BS, bcw, bch, bcix, bciy, bx0, bx1, by0, by1, bq;
     var wav = F.wav, nwav = wav ? wav.length : 0, wv, wj, wd;      /* waves: each a ridge of raised ground going out in a ring from where it was sent, at its own pace, sinking as it goes */
     for (wj = 0; wj < nwav; wj++) { wv = wav[wj]; wv.R = wv.v * (F.t - wv.t0); wv.f = wv.k * Math.max(0, 1 - (F.t - wv.t0) / wv.life); }
@@ -569,6 +603,11 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       u = x[i] * icw; v = y[i] * ich; i0 = u | 0; j0 = v | 0; tx = u - i0; ty = v - j0;
       if (i0 >= gw) { i0 = gw - 1; tx = 1; } if (j0 >= gh) { j0 = gh - 1; ty = 1; }
       i1 = i0 + 1 === gw ? 0 : i0 + 1; j1 = j0 + 1 === gh ? 0 : j0 + 1;
+      if (WALLS) {      /* walls (21 December): each place the middle of its square of the window, a wall half a place beyond the last; a dot between the last place and a wall presses wholly into the last, and reads it alone */
+        u = x[i] * icw - 0.5; v = y[i] * ich - 0.5;
+        if (u <= 0) { i0 = 0; i1 = 0; tx = 0; } else if (u >= gw - 1) { i0 = gw - 1; i1 = gw - 1; tx = 0; } else { i0 = u | 0; i1 = i0 + 1; tx = u - i0; }
+        if (v <= 0) { j0 = 0; j1 = 0; ty = 0; } else if (v >= gh - 1) { j0 = gh - 1; j1 = gh - 1; ty = 0; } else { j0 = v | 0; j1 = j0 + 1; ty = v - j0; }
+      }
       a = j0 * gw + i0; b = j0 * gw + i1; c = j1 * gw + i0; d = j1 * gw + i1;
       a1 = (F.c1[i] * cp1 - F.s1[i] * sp1) * pull1; b1 = (F.s1[i] * cp1 + F.c1[i] * sp1) * pull1;
       a2 = (F.c2[i] * cp2 - F.s2[i] * sp2) * pull2; b2 = (F.s2[i] * cp2 + F.c2[i] * sp2) * pull2;
@@ -652,6 +691,11 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       }
       F.vx[i] = sx; F.vy[i] = sy;
       x[i] += sx * dt; y[i] += sy * dt;
+      if (WALLS) {      /* walls (21 December): a dot that would pass a wall turns back from it, its place mirrored in the wall and the part of its way across the wall reversed; the lines after then find nothing to join */
+        if (x[i] < 0) { x[i] = -x[i]; F.vx[i] = -F.vx[i]; } else if (x[i] >= w) { x[i] = 2 * w - x[i]; F.vx[i] = -F.vx[i]; }
+        if (y[i] < 0) { y[i] = -y[i]; F.vy[i] = -F.vy[i]; } else if (y[i] >= h) { y[i] = 2 * h - y[i]; F.vy[i] = -F.vy[i]; }
+        if (x[i] >= w) { x[i] = w * 0.999999; } if (y[i] >= h) { y[i] = h * 0.999999; }      /* a place stored a hair short, should the mirror land on the wall */
+      }
       if (x[i] < 0) { x[i] += w; } else if (x[i] >= w) { x[i] -= w; }
       if (y[i] < 0) { y[i] += h; } else if (y[i] >= h) { y[i] -= h; }
     }
@@ -667,6 +711,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       rr = Math.sqrt(dx * dx + dy * dy); f = bb.r + bo.r - rr;
       if (f > 0 && rr > 1e-9) { f = 0.5 * f * Math.min(1, 10 * dt) / rr; bb.x -= f * dx; bb.y -= f * dy; bo.x += f * dx; bo.y += f * dy; }
     } }
+    if (WALLS) { for (bi = 0; bi < nbub; bi++) { bb = bub[bi]; bb.x = Math.min(Math.max(bb.x, 0), w * 0.999999); bb.y = Math.min(Math.max(bb.y, 0), h * 0.999999); } }      /* walls (21 December): a bubble stays inside; the line after then finds nothing to join */
     for (bi = 0; bi < nbub; bi++) { bb = bub[bi]; bb.x -= Math.floor(bb.x / w) * w; bb.y -= Math.floor(bb.y / h) * h; }
     F.t += dt;
     if (!F.held) {                               /* the drift can be held, and then the asymmetry stays where it is */
@@ -690,6 +735,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
         if (a < 0.02) { continue; }
         ok = true;
         for (dy = -st; dy <= st && ok; dy += st) { for (dx = -st; dx <= st; dx += st) { if (!dx && !dy) { continue; }
+          if (WALLS && (j + dy < 0 || j + dy >= gh || i + dx < 0 || i + dx >= gw)) { continue; }      /* walls (21 December): no place beyond a wall is looked at */
           q = ((j + dy + gh) % gh) * gw + ((i + dx + gw) % gw); if (amp(q) > a) { ok = false; break; } } }
         if (ok) {
           a1 = C[id] * C[id] + Sn[id] * Sn[id]; a2 = C2[id] * C2[id] + S2[id] * S2[id]; a3 = three ? C3[id] * C3[id] + S3[id] * S3[id] : 0;
@@ -703,6 +749,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     for (p = 0; p < peaks.length && out.length < K; p++) {
       ok = true;
       for (q = 0; q < out.length; q++) { dx = Math.abs(peaks[p].x - out[q].x); dx = Math.min(dx, F.w - dx); dy = Math.abs(peaks[p].y - out[q].y); dy = Math.min(dy, F.h - dy); if (dx * dx + dy * dy < 0.0064) { ok = false; break; } }
+      if (WALLS) { ok = true; for (q = 0; q < out.length; q++) { dx = peaks[p].x - out[q].x; dy = peaks[p].y - out[q].y; if (dx * dx + dy * dy < 0.0064) { ok = false; break; } } }      /* walls (21 December): how far apart, not the short way round */
       if (ok) { out.push(peaks[p]); }
     }
     return out;
@@ -819,6 +866,9 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     for (i = 0; i < F.n; i++) { b = Math.min(NB - 1, (F.ch[i] * NB) | 0); S.order[fill[b]++] = i; }
     if (S.follow >= F.n) { S.follow = -1; }
   }
+  function inWalls(v, L) {      /* walls (21 December): a place put back between walls L apart, mirrored in them as often as it takes */
+    v = v % (2 * L); if (v < 0) { v += 2 * L; } if (v >= L) { v = 2 * L - v; } return v >= L ? L * 0.999999 : v;
+  }
   function size() {
     var w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), i;
     S.ps = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(3600000 / (w * h)));
@@ -830,8 +880,9 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     S.F = makeField(CAP, n, w / S.u, h / S.u, S.seed);
     if (keep) {
       S.F.room = keep.room; S.F.t = keep.t; S.F.tc = keep.tc; S.F.held = keep.held; S.F.k1 = keep.k1; S.F.k2 = keep.k2; S.F.k3 = keep.k3; S.F.mem = keep.mem; S.F.trail = keep.trail; S.F.wander = keep.wander; S.F.smooth = keep.smooth; S.F.mix = keep.mix; S.F.wx = keep.wx; S.F.wx2 = keep.wx2; S.F.wx3 = keep.wx3; S.F.w3 = keep.w3; S.F.bub = keep.bub; if (keep.km) { S.F.km = keep.km; S.F.mm = keep.mm; }
-      if (keep.wav) { S.F.wav = keep.wav; for (i = 0; i < keep.wav.length; i++) { keep.wav[i].x %= S.F.w; keep.wav[i].y %= S.F.h; } }      /* the waves out go on spreading, each from where it was sent */
+      if (keep.wav) { S.F.wav = keep.wav; for (i = 0; i < keep.wav.length && !WALLS; i++) { keep.wav[i].x %= S.F.w; keep.wav[i].y %= S.F.h; } }      /* the waves out go on spreading, each from where it was sent (with walls, from just there) */
       for (i = 0; i < CAP; i++) { S.F.x[i] = keep.x[i] % S.F.w; S.F.y[i] = keep.y[i] % S.F.h; S.F.px[i] = S.F.x[i]; S.F.py[i] = S.F.y[i]; S.F.vx[i] = keep.vx[i]; S.F.vy[i] = keep.vy[i]; }
+      if (WALLS) { for (i = 0; i < CAP; i++) { S.F.x[i] = inWalls(keep.x[i], S.F.w); S.F.y[i] = inWalls(keep.y[i], S.F.h); S.F.px[i] = S.F.x[i]; S.F.py[i] = S.F.y[i]; } }      /* walls (21 December): a dot left beyond a wall by the new size is put back inside, mirrored in the wall, as a dot that would pass it is */
     }
     S.zx = S.F.w / 2; S.zy = S.F.h / 2; S.multi = false;
     if (!S.n0) { S.n0 = n; }
@@ -849,6 +900,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     centre();
     wx = S.cx + (sx - S.cw / S.ps / 2) / kz; wy = S.cy + (sy - S.ch / S.ps / 2) / kz;
     ptr.x = ((wx % F.w) + F.w) % F.w; ptr.y = ((wy % F.h) + F.h) % F.h;
+    if (WALLS) { if (wx < 0 || wx >= F.w) { ptr.x = Math.min(Math.max(wx, 0), F.w * 0.999999); } if (wy < 0 || wy >= F.h) { ptr.y = Math.min(Math.max(wy, 0), F.h * 0.999999); } }      /* walls (21 December): a press beyond a wall, where the view reaches past it, acts at the wall */
   }
   /* The ground, shown. Where many have passed lately it is more deeply impressed and is drawn darker, and it clears where no one goes. */
   function ground() {
@@ -861,8 +913,11 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     S.gx2.putImageData(S.gim, 0, 0);
     vx.globalCompositeOperation = 'source-over'; vx.globalAlpha = 1; vx.imageSmoothingEnabled = true;
     wp = F.w * kz; hp = F.h * kz; x0 = S.cw / 2 - S.cx * kz; y0 = S.ch / 2 - S.cy * kz;
+    if (WALLS) { vx.drawImage(S.gc, x0, y0, wp, hp); }      /* walls (21 December): drawn once, where it is */
+    else {
     x0 = ((x0 % wp) + wp) % wp - wp; y0 = ((y0 % hp) + hp) % hp - hp;
     for (iy = y0; iy < S.ch; iy += hp) { for (ix = x0; ix < S.cw; ix += wp) { vx.drawImage(S.gc, ix, iy, wp, hp); } }
+    }
   }
   /* The ground as one position reads it. Its push is the slope of a single height at each place, made from the ground and its own character.
      Amber is high ground for it, where it is drawn. Blue is low ground, where it is turned away. Another character reads the same ground differently. */
@@ -884,10 +939,14 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     S.lx2.putImageData(S.lim, 0, 0);
     vx.globalCompositeOperation = 'source-over'; vx.globalAlpha = 1; vx.imageSmoothingEnabled = true;
     wp = F.w * kz; hp = F.h * kz; x0 = S.cw / 2 - S.cx * kz; y0 = S.ch / 2 - S.cy * kz;
+    if (WALLS) { vx.drawImage(S.lc, x0, y0, wp, hp); }      /* walls (21 December): drawn once, where it is */
+    else {
     x0 = ((x0 % wp) + wp) % wp - wp; y0 = ((y0 % hp) + hp) % hp - hp;
     for (iy = y0; iy < S.ch; iy += hp) { for (ix = x0; ix < S.cw; ix += wp) { vx.drawImage(S.lc, ix, iy, wp, hp); } }
+    }
     ex = F.x[f] - S.cx; if (ex > F.w / 2) { ex -= F.w; } else if (ex < -F.w / 2) { ex += F.w; }
     ey = F.y[f] - S.cy; if (ey > F.h / 2) { ey -= F.h; } else if (ey < -F.h / 2) { ey += F.h; }
+    if (WALLS) { ex = F.x[f] - S.cx; ey = F.y[f] - S.cy; }      /* walls (21 December): not the short way round, across an edge */
     vx.globalAlpha = 0.95; vx.strokeStyle = S.ink; vx.lineWidth = Math.max(1.5, 2 * S.ps);                 /* the one whose reading this is */
     vx.beginPath(); vx.arc(S.cw / 2 + ex * kz, S.ch / 2 + ey * kz, 11 * S.ps, 0, 6.2832); vx.stroke(); vx.globalAlpha = 1;
   }
@@ -904,12 +963,13 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       vx.drawImage(KAL.cv, -cx0, -cy0); vx.restore();
     }
   }
-  function wrapd(d, L) { return d > L / 2 ? d - L : d < -L / 2 ? d + L : d; }
+  function wrapd(d, L) { if (WALLS) { return d; } return d > L / 2 ? d - L : d < -L / 2 ? d + L : d; }      /* walls (21 December): not the short way round, across an edge */
   /* What each bubble holds, for its colour: of the dots inside it, the mean of their places along the rainbow (as Visible light and Shifted
      by motion show them) and of their characters round the ring of amber, pale and blue, eased over a few frames. Counted again here,
      where it is drawn, the way the field counts what a bubble holds. Drawn only. */
   function holds(B) {
     var F = S.F, n = F.n, w = F.w, h = F.h, hw = w / 2, hh = h / 2, cw = Math.max(1, Math.floor(w / 0.06)), chn = Math.max(1, Math.floor(h / 0.06)), icx = cw / w, icy = chn / h;
+    if (WALLS) { hw = Infinity; hh = Infinity; }      /* walls (21 December): not the short way round, across an edge */
     var nb = B.length, cells = S.hcell, acc = S.hacc, i, j, k, b, x0, x1, y0, y1, l, dx, dy, c, m;
     if (!cells || cells.length !== cw * chn) { cells = S.hcell = []; for (i = 0; i < cw * chn; i++) { cells.push([]); } }
     for (i = 0; i < cells.length; i++) { cells[i].length = 0; }
@@ -951,6 +1011,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     vx.lineJoin = 'round'; vx.font = '600 ' + Math.round(12.5 * S.ps) + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'; vx.textAlign = 'center'; vx.textBaseline = 'bottom';
     function ring(x0, y0, r, alpha, label, off, col) {
       for (ox = -1; ox <= 1; ox++) { for (oy = -1; oy <= 1; oy++) {
+        if (WALLS && (ox || oy)) { continue; }      /* walls (21 December): drawn once, where it is */
         X1 = x0 + ox * wp; Y1 = y0 + oy * hp;
         if (X1 + r < 0 || X1 - r > S.cw || Y1 + r < 0 || Y1 - r > S.ch) { continue; }
         vx.beginPath(); vx.arc(X1, Y1, r, 0, 6.2832);                                            /* a dark halo under a light line, so it reads on bright streams and on the ground alike */
@@ -993,6 +1054,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     function cone(st, x, y) { var g, k; if (!cg) { return st.mid; } g = vx.createConicGradient(0, x, y); for (k = 0; k < st.length; k++) { g.addColorStop(k / st.length, st[k]); } g.addColorStop(1, st[0]); return g; }
     function shadow(x0, y0, r, col, alpha, label) {      /* a prior ring: a thin line in its generation's colour over a dark halo; the first ring's terms below it */
       for (ox = -1; ox <= 1; ox++) { for (oy = -1; oy <= 1; oy++) {
+        if (WALLS && (ox || oy)) { continue; }      /* walls (21 December): drawn once, where it is */
         X1 = x0 + ox * wp; Y1 = y0 + oy * hp;
         if (X1 + r < 0 || X1 - r > S.cw || Y1 + r < 0 || Y1 - r > S.ch) { continue; }
         vx.beginPath(); vx.arc(X1, Y1, r, 0, 6.2832);
@@ -1041,7 +1103,9 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       X = S.cw / 2 + wrapd(b.x - S.cx, F.w) * kz; Y = S.ch / 2 + wrapd(b.y - S.cy, F.h) * kz;
       al = (b.wake ? 0.5 : 0.95) * Math.sqrt(k) * (b.k < WAVEK[1] ? 0.8 : 1);
       q = 2 * R > Math.min(wp, hp);      /* wider than the space, it meets itself across the edges: each copy is cut to the part nearer it than any other, which is where its ridge presses */
+      if (WALLS) { q = false; }      /* walls (21 December): no copy of it across an edge to meet */
       for (ox = -1; ox <= 1; ox++) { for (oy = -1; oy <= 1; oy++) {
+        if (WALLS && (ox || oy)) { continue; }      /* walls (21 December): drawn once, where it is */
         X1 = X + ox * wp; Y1 = Y + oy * hp;
         if (X1 + R < 0 || X1 - R > S.cw || Y1 + R < 0 || Y1 - R > S.ch) { continue; }
         if (q) { vx.save(); vx.beginPath(); vx.rect(X1 - wp / 2, Y1 - hp / 2, wp, hp); vx.clip(); }
@@ -1098,6 +1162,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       p = fam[i]; popBubble(p, 1);
       for (j = 0; j < 3; j++) {
         nb = { x: p.x + 2 * p.r / 3 * Math.cos(a0 + j * 2.0944), y: p.y + 2 * p.r / 3 * Math.sin(a0 + j * 2.0944), r: rf, k: p.k, label: lab, born: F.t, c: 0, want: 0, m: 0, hd: p.hd, lean: p.lean, g: id, fam: id, held: 1, frac: 1, line: 3 * fam.length, word: 'frac' };
+        if (WALLS) { if (nb.x < 0 || nb.x >= F.w) { nb.x = Math.min(Math.max(nb.x, 0), F.w * 0.999999); } if (nb.y < 0 || nb.y >= F.h) { nb.y = Math.min(Math.max(nb.y, 0), F.h * 0.999999); } }      /* walls (21 December): a piece that would fall beyond a wall is laid at it */
         nb.x -= Math.floor(nb.x / F.w) * F.w; nb.y -= Math.floor(nb.y / F.h) * F.h;
         B.push(nb);
       }
@@ -1180,7 +1245,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       al = wx - 20 * rp * (1 + ca) / 9; ac = wy - 20 * rp * sa / 9;      /* the corner, set so the nine sit round the touch; the field's y runs down the screen */
       cells = [[0, 0, 0]]; for (ia = 1; ia <= 4; ia++) { cells.push([ia, 0, ia]); cells.push([ia * ca, ia * sa, ia]); }
       for (i = 0; i < cells.length; i++) {
-        px = al + 2 * rp * cells[i][0]; py = ac + 2 * rp * cells[i][1]; px -= Math.floor(px / F.w) * F.w; py -= Math.floor(py / F.h) * F.h;
+        px = al + 2 * rp * cells[i][0]; py = ac + 2 * rp * cells[i][1]; if (WALLS) { if (px < 0 || px >= F.w) { px = Math.min(Math.max(px, 0), F.w * 0.999999); } if (py < 0 || py >= F.h) { py = Math.min(Math.max(py, 0), F.h * 0.999999); } } px -= Math.floor(px / F.w) * F.w; py -= Math.floor(py / F.h) * F.h;
         nb = { x: px, y: py, r: rp, k: BUBK[S.bubk], label: BUBN[S.bubk], born: F.t, c: 0, want: 0, m: 0, hd: 0, lean: S.lean, g: S.bubg, line: sh.n, word: sh.word, deg: sh.deg };
         if (lead) { nb.lead = lead; nb.par = cells[i][2] % 2 ? -1 : 1; } else { lead = nb; }      /* the corner first; opposite ways along each arm from it, like gears */
         B.push(nb);
@@ -1194,7 +1259,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       for (i = 0; i < cells.length; i++) {
         ia = cells[i][0]; ib = cells[i][1];
         px = wx + (ib - (sh.rows[ia] - 1) / 2) * 2 * rp; py = wy + ((sh.rows.length - 1) / 2 - ia) * Math.sqrt(3) * rp;      /* the field's y runs down the screen, so the base is lowest */
-        px -= Math.floor(px / F.w) * F.w; py -= Math.floor(py / F.h) * F.h;
+        if (WALLS) { if (px < 0 || px >= F.w) { px = Math.min(Math.max(px, 0), F.w * 0.999999); } if (py < 0 || py >= F.h) { py = Math.min(Math.max(py, 0), F.h * 0.999999); } } px -= Math.floor(px / F.w) * F.w; py -= Math.floor(py / F.h) * F.h;
         nb = { x: px, y: py, r: rp, k: BUBK[S.bubk], label: BUBN[S.bubk], born: F.t, c: 0, want: 0, m: 0, hd: 0, lean: S.lean, g: S.bubg, line: sh.n, word: sh.word };
         if (lead) { nb.lead = lead; nb.par = (ib % 2) === (b0 % 2) ? 1 : -1; } else { lead = nb; }      /* opposite ways along each row, like gears; above, each agrees with one of the two below */
         B.push(nb);
@@ -1208,7 +1273,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       for (ia = 0; ia < sh.p; ia++) { for (ib = 0; ib < sh.q; ib++) { if (ia !== a0 || ib !== b0) { cells.push([ia, ib]); } } }
       for (i = 0; i < cells.length; i++) {
         ia = cells[i][0]; ib = cells[i][1]; al = (ia - (sh.p - 1) / 2) * 2 * rp; ac = (ib - (sh.q - 1) / 2) * 2 * rp;
-        px = wx + al * ca - ac * sa; py = wy + al * sa + ac * ca; px -= Math.floor(px / F.w) * F.w; py -= Math.floor(py / F.h) * F.h;
+        px = wx + al * ca - ac * sa; py = wy + al * sa + ac * ca; if (WALLS) { if (px < 0 || px >= F.w) { px = Math.min(Math.max(px, 0), F.w * 0.999999); } if (py < 0 || py >= F.h) { py = Math.min(Math.max(py, 0), F.h * 0.999999); } } px -= Math.floor(px / F.w) * F.w; py -= Math.floor(py / F.h) * F.h;
         nb = { x: px, y: py, r: rp, k: BUBK[S.bubk], label: BUBN[S.bubk], born: F.t, c: 0, want: 0, m: 0, hd: 0, lean: S.lean, g: S.bubg, line: sh.n, word: sh.word };
         if (lead) { nb.lead = lead; nb.par = (Math.abs(ia - a0) + Math.abs(ib - b0)) % 2 ? -1 : 1; } else { lead = nb; }      /* the middle one first: the others alternate from it, like gears on a checkerboard */
         B.push(nb);
@@ -1216,6 +1281,16 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     }
     if (S.circ !== 1) { for (i = n0; i < B.length; i++) { B[i].held = 1; B[i].lead = null; if (S.circ === 2) { B[i].frac = 1; } } }      /* a held parallel: no way given, no neighbour told anything */
     status(); if (S.paused) { show(); }
+  }
+  function drawWalls() {      /* walls (21 December): a faint line along the walls, just inside them; and beyond them, where the view reaches past them (zoomed in or riding along), nothing: the ground's colour, a shade toward the ink */
+    var F = S.F, kz = S.u * S.ps * S.zoom, x0 = S.cw / 2 - S.cx * kz, y0 = S.ch / 2 - S.cy * kz, x1 = x0 + F.w * kz, y1 = y0 + F.h * kz, lw = Math.max(1.5, 2 * S.ps);
+    vx.save(); vx.globalCompositeOperation = 'source-over';
+    if (x0 > 0.5 || y0 > 0.5 || x1 < S.cw - 0.5 || y1 < S.ch - 0.5) {
+      vx.beginPath(); vx.rect(0, 0, S.cw, S.ch); vx.rect(x0, y0, x1 - x0, y1 - y0);
+      vx.globalAlpha = 1; vx.fillStyle = S.bg; vx.fill('evenodd'); vx.globalAlpha = 0.06; vx.fillStyle = S.ink; vx.fill('evenodd');
+    }
+    vx.globalAlpha = 0.4; vx.strokeStyle = S.ink; vx.lineWidth = lw; vx.strokeRect(x0 + lw / 2, y0 + lw / 2, x1 - x0 - lw, y1 - y0 - lw);
+    vx.restore();
   }
   function show() {
     var lay = S.glay && S.dark && plain();      /* the glow laid by the browser, as a layer of its own, when nothing is drawn over it and nothing reads the picture */
@@ -1228,6 +1303,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     }
     if (S.glay && B.style.display !== (lay ? '' : 'none')) { B.style.display = lay ? '' : 'none'; }
     bubbles();
+    if (WALLS) { drawWalls(); }      /* walls (21 December): the line along them, and nothing beyond them */
     if (S.follow >= 0) {                           /* mark the position the picture is read from */
       vx.globalCompositeOperation = 'source-over'; vx.globalAlpha = 0.9; vx.strokeStyle = S.ink; vx.lineWidth = Math.max(1, 1.5 * S.ps);
       vx.beginPath(); vx.arc(S.cw / 2, S.ch / 2, 9 * S.ps, 0, 6.2832); vx.stroke();
@@ -1280,6 +1356,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   }
   function shade(cx, cy) {                       /* sort the positions by the colour each shows from where it is read */
     var F = S.F, n = F.n, w = F.w, h = F.h, hw = w / 2, hh = h / 2, i, b, ex, ey, r, z, s, f = S.follow, ovx = f >= 0 && f < n ? F.vx[f] : 0, ovy = f >= 0 && f < n ? F.vy[f] : 0, shift = S.light === 2, st, bk;
+    if (WALLS) { hw = Infinity; hh = Infinity; }      /* walls (21 December): not the short way round, across an edge */
     if (!S.bk) { S.bk = new Uint8Array(CAP); S.ord2 = new Int32Array(CAP); S.st2 = new Int32Array(NSB + 1); S.fill2 = new Int32Array(NSB); }
     st = S.st2; bk = S.bk; var fam = S.light === 3; if (fam) { familiar(); }
     for (b = 0; b <= NSB; b++) { st[b] = 0; }
@@ -1301,6 +1378,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
   }
   function paint() {
     var F = S.F, kz = S.u * S.ps * S.zoom, b, q, i, ax, ay, ex, ey, x1, y1, w = F.w, h = F.h, hw = w / 2, hh = h / 2, ox = S.cw / 2, oy = S.ch / 2, cw = S.cw + 30, ch = S.ch + 30, PX = S.multi ? S.ox : F.px, PY = S.multi ? S.oy : F.py;
+    if (WALLS) { hw = Infinity; hh = Infinity; }      /* walls (21 December): nothing drawn across an edge */
     centre();
     var cx = S.cx, cy = S.cy, pcx = S.pcx, pcy = S.pcy;
     tx.globalCompositeOperation = 'source-over'; tx.globalAlpha = S.long ? 0.04 : 0.085; tx.fillStyle = S.bg; tx.fillRect(0, 0, S.cw, S.ch);
@@ -1544,6 +1622,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       if (!g) { g = gm[q] = { id: q, k: b.k, ps: [], area: 0, hold: 0, om: 0, x0: b.x, y0: b.y, sx: 0, sy: 0 }; gl.push(g); }
       ex = b.x - g.x0; if (ex > hw) { ex -= F.w; } else if (ex < -hw) { ex += F.w; }
       ey = b.y - g.y0; if (ey > hh) { ey -= F.h; } else if (ey < -hh) { ey += F.h; }
+      if (WALLS) { ex = b.x - g.x0; ey = b.y - g.y0; }      /* walls (21 December): not the short way round, across an edge */
       g.ps.push(b); g.area += b.r * b.r / (BUBR * BUBR); g.sx += ex; g.sy += ey; g.om += Math.abs(b.om || 0);
       g.hold += b.hold === undefined ? 1 : Math.max(0, Math.min(1, b.holdIn === undefined ? b.hold : Math.min(b.hold, b.holdIn)));
     }
@@ -1560,6 +1639,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
         for (i = 0; i < A.bv.length; i++) {
           v = A.bv[i]; if (used[i] || !v.live || v.hz !== g.hz || gm[v.id]) { continue; }
           ex = Math.abs(g.x - v.x); if (ex > hw) { ex = F.w - ex; } ey = Math.abs(g.y - v.y); if (ey > hh) { ey = F.h - ey; }
+          if (WALLS) { ex = Math.abs(g.x - v.x); ey = Math.abs(g.y - v.y); }      /* walls (21 December): not the short way round, across an edge */
           d = ex * ex + ey * ey; if (d < bd) { bd = d; best = i; }
         }
       }
@@ -1583,6 +1663,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       v.swl.frequency.setTargetAtTime(Math.max(0.03, Math.min(4, om * 0.8 * SPEEDS[S.speedi] / 6.283185307)), now, 0.3); v.swd.gain.setTargetAtTime(om > 0.05 ? 0.22 : 0, now, 0.3);      /* a swell once each time round */
       if (x.mouth) { ml = Math.max(350, 2.5 * g.hz); mh = Math.min(3600, Math.max(1500, 8 * g.hz)); v.f.frequency.setTargetAtTime((ml + mh) / 2, now, 0.2); v.mth.gain.setTargetAtTime((om > 0.05 ? 0.45 : 0.15) * (mh - ml), now, 0.3); }      /* the jaw harp's mouth: its ringing parts sweep up and down once each time round */
       ex = g.x - S.cx; if (ex > hw) { ex -= F.w; } else if (ex < -hw) { ex += F.w; }
+      if (WALLS) { ex = g.x - S.cx; }      /* walls (21 December): not the short way round, across an edge */
       pn = Math.max(-0.85, Math.min(0.85, ex / hw * S.zoom));
       if (v.pan) { v.pan.pan.setTargetAtTime(pn, now, 0.15); }
       if (x.strike || x.accent) {        /* struck voices sound as the bubble goes round, and at once when it first sounds; a tuning fork is struck again each time round, a jaw harp twanged twice */
@@ -1608,6 +1689,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     g = c.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(lv, now + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
     o.connect(f); f.connect(g);
     hw = S.F.w / 2; ex = b.x - S.cx; if (ex > hw) { ex -= S.F.w; } else if (ex < -hw) { ex += S.F.w; }
+    if (WALLS) { ex = b.x - S.cx; }      /* walls (21 December): not the short way round, across an edge */
     if (c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, ex / hw * S.zoom)); g.connect(p); p.connect(A.bus); } else { g.connect(A.bus); }
     o.start(now); o.stop(now + 0.95); o.onended = function () { try { g.disconnect(); if (p) { p.disconnect(); } } catch (e) { /* gone already */ } };
   }
@@ -1625,6 +1707,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       for (i = 0; i < A.voices.length; i++) {                 /* keep each tone with the gathering it has been following */
         v = A.voices[i]; if (used[i] || !v.active) { continue; }
         dx = Math.abs(p.x - v.x); if (dx > hw) { dx = F.w - dx; } dy = Math.abs(p.y - v.y); if (dy > hh) { dy = F.h - dy; }
+        if (WALLS) { dx = Math.abs(p.x - v.x); dy = Math.abs(p.y - v.y); }      /* walls (21 December): not the short way round, across an edge */
         d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; }
       }
       fresh = false;
@@ -1636,6 +1719,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       else if (f !== v.u) { pitch(v, f, now, 0.12); }
       ex = p.x - S.cx; if (ex > hw) { ex -= F.w; } else if (ex < -hw) { ex += F.w; }
       ey = p.y - S.cy; if (ey > hh) { ey -= F.h; } else if (ey < -hh) { ey += F.h; }
+      if (WALLS) { ex = p.x - S.cx; ey = p.y - S.cy; }      /* walls (21 December): not the short way round, across an edge */
       if (S.zoom > 1) { d = Math.sqrt(ex * ex + ey * ey) / (hw / S.zoom); vol *= Math.max(0.1, 1 - 0.6 * Math.max(0, d - 0.6)); }   /* zoomed in, what is out of view is fainter */
       v.g.gain.setTargetAtTime(0.11 * Math.pow(vol, 1.3) * duck, now, fresh ? 0.35 : 0.15);
       if (v.pan) { v.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, ex / hw * S.zoom)), now, 0.1); }
@@ -1669,6 +1753,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     for (q = 0; q < m; q++) {
       k = ord[q]; i = k % gw; j = (k - i) / gw; ra = 0;
       nb[0] = lab[j * gw + (i + 1) % gw]; nb[1] = lab[j * gw + (i + gw - 1) % gw]; nb[2] = lab[((j + 1) % gh) * gw + i]; nb[3] = lab[((j + gh - 1) % gh) * gw + i];
+      if (WALLS) { if (i === gw - 1) { nb[0] = 0; } if (i === 0) { nb[1] = 0; } if (j === gh - 1) { nb[2] = 0; } if (j === 0) { nb[3] = 0; } }      /* walls (21 December): no clump joined across an edge */
       for (n = 0; n < 4; n++) {
         if (!nb[n]) { continue; }
         rb = root(nb[n]);
@@ -1688,6 +1773,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       a = (k % gw - r.pk % gw) * cw; b = ((k / gw | 0) - (r.pk / gw | 0)) * ch;      /* where it is: its places, the stronger counting more, about its peak */
       if (a > hw) { a -= F.w; } else if (a < -hw) { a += F.w; }
       if (b > hh) { b -= F.h; } else if (b < -hh) { b += F.h; }
+      if (WALLS) { a = (k % gw - r.pk % gw) * cw; b = ((k / gw | 0) - (r.pk / gw | 0)) * ch; }      /* walls (21 December): not the short way round, across an edge */
       r.ex += K[k] * a; r.ey += K[k] * b; r.w += K[k];
     }
     for (q = 0; q < out.length; q++) {
@@ -1709,7 +1795,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     var s, i, j, dx, dy, q, bk;
     for (s = 0; s < 8; s++) {
       i = k % gw; j = (k - i) / gw; bk = k;
-      for (dy = -1; dy <= 1; dy++) { for (dx = -1; dx <= 1; dx++) { q = ((j + dy + gh) % gh) * gw + (i + dx + gw) % gw; if (K[q] > K[bk]) { bk = q; } } }
+      for (dy = -1; dy <= 1; dy++) { for (dx = -1; dx <= 1; dx++) { if (WALLS && (j + dy < 0 || j + dy >= gh || i + dx < 0 || i + dx >= gw)) { continue; } q = ((j + dy + gh) % gh) * gw + (i + dx + gw) % gw; if (K[q] > K[bk]) { bk = q; } } }
       if (bk === k) { break; }
       k = bk;
     }
@@ -1732,6 +1818,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       for (n = 0; n < cl.length; n++) {
         r = cl[n]; if (by[r.id] || r.area < BOT.a1) { continue; }
         dx = Math.abs(r.x - v.x); if (dx > hw) { dx = F.w - dx; } dy = Math.abs(r.y - v.y); if (dy > hh) { dy = F.h - dy; } d = dx * dx + dy * dy;
+        if (WALLS) { dx = Math.abs(r.x - v.x); dy = Math.abs(r.y - v.y); d = dx * dx + dy * dy; }      /* walls (21 December): not the short way round, across an edge */
         if (d < bd) { bd = d; id = r.id; }
       }
       if (id) { v.lost = 0; v.pk = cl[id - 1].pk; by[id] = [lost[j]]; continue; }
@@ -1814,6 +1901,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
       if (v.ev === 'absorbed') { x.g.gain.setTargetAtTime(0, now, 0.6); continue; }
       ex = v.x - S.cx; if (ex > hw) { ex -= F.w; } else if (ex < -hw) { ex += F.w; }
       ey = v.y - S.cy; if (ey > hh) { ey -= F.h; } else if (ey < -hh) { ey += F.h; }
+      if (WALLS) { ex = v.x - S.cx; ey = v.y - S.cy; }      /* walls (21 December): not the short way round, across an edge */
       lv = 0.09 * loudFor(v.f) * Math.max(0.5, Math.min(1.25, Math.sqrt(v.area / 400))) * (0.55 + 0.45 * v.c) * duck;      /* bigger clumps a little louder, and a breath softer than a clear note; as loud as the organ while gathering */
       if (S.zoom > 1) { d = Math.sqrt(ex * ex + ey * ey) / (hw / S.zoom); lv *= Math.max(0.1, 1 - 0.6 * Math.max(0, d - 0.6)); }      /* zoomed in, what is out of view is fainter */
       c = v.c; q = 3 + 9 * c;      /* the breath narrows to the note as it rings clearer */
@@ -2214,6 +2302,7 @@ kbd { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; border: 1px solid 
     back('j', function () { return !S.F.smooth; })();
     back('g', function () { return S.F.mem === (L.mem || 0); })();
     back('trail', function () { return !S.F.trail; })();      /* no trails in a Look for */
+    back('#', function () { return !WALLS; })();      /* no walls in a Look for: each look was found with the edges joined up */
     back('d', function () { return !S.F.held; })();
     if (L.wander) { back('w', function () { return S.F.wander; })(); }
     else { back('w', function () { return !S.F.wander; })(); F.mix = 0; F.tc = L.tc; }
@@ -2239,6 +2328,7 @@ function changed() {      /* the settings changed in More, or by its keys, and n
     if (S.land) { add('Ground for the ringed dot', back('u', function () { return !S.land; })); }
     if (F.mem) { add('Ground remembers about ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', back('g', function () { return !S.F.mem; })); }
     if (F.trail) { add('Trails about ' + trailSecs(F.trail) + ' s', back('trail', function () { return !S.F.trail; })); }
+    if (WALLS) { add('Walls', back('#', function () { return !WALLS; })); }
     if (S.follow >= 0) { add('Riding along with one dot', back('v', function () { return S.follow < 0; })); }
     if (S.zoom > 1) { add('Zoomed in', back('z', function () { return S.zoom <= 1; })); }
     if (S.kind) { add('Kin: ' + KINW[S.kinby] + (S.kind === 1 ? ' added' : ' mostly'), back('c', function () { return !S.kind; })); }
@@ -2433,7 +2523,7 @@ function changed() {      /* the settings changed in More, or by its keys, and n
     st = { spell: !!S.spell, wave: !!S.wave, drawin: !!S.drawIn, paused: !!S.paused, held: !!F.held, follow: S.follow >= 0, zoom: S.zoom > 1, long: !!S.long, sound: !!A.on,
       kal: !!S.kal, rec: !!(SAVE.rec || CLIP), marks: !document.body.classList.contains('nomarks'), full: !!document.fullscreenElement,
       'v:kind': ['Ones and twos', KINC[S.kinby] + ' added', KINC[S.kinby] + ' mostly'][S.kind || 0], 'v:kinby': KINC[S.kinby], 'v:light': ['Amber, pale and blue', 'Visible light', 'Shifted by motion', 'Familiarity'][S.light || 0], 'v:theme': S.dark ? 'Dark' : 'Light',
-      'v:faint': ['Full', 'Fainter', 'Fainter still'][S.faint || 0], 'v:drift': F.wander ? 'Wandering' : 'On its cycle', 'v:avg': F.smooth ? 'Smoothed' : 'Square', 'v:mem': F.mem === 0 ? 'None' : 'About ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', 'v:trail': F.trail ? 'About ' + trailSecs(F.trail) + ' s' : 'None', wear: !!S.wear, land: !!S.land, bubbles: !!S.bubbles, 'v:bubk': BUBN[S.bubk], 'v:n': num(F.n), 'v:room': ROOMN[S.roomi], 'v:speed': SPEEDN[S.speedi] };      /* the shape, angle, circuits and voice show in their own menus */
+      'v:faint': ['Full', 'Fainter', 'Fainter still'][S.faint || 0], 'v:drift': F.wander ? 'Wandering' : 'On its cycle', 'v:avg': F.smooth ? 'Smoothed' : 'Square', 'v:mem': F.mem === 0 ? 'None' : 'About ' + (F.mem === 1.5 ? '2' : F.mem === 3 ? '4' : F.mem === 12 ? '15' : '45') + ' s', 'v:trail': F.trail ? 'About ' + trailSecs(F.trail) + ' s' : 'None', walls: !!WALLS, wear: !!S.wear, land: !!S.land, bubbles: !!S.bubbles, 'v:bubk': BUBN[S.bubk], 'v:n': num(F.n), 'v:room': ROOMN[S.roomi], 'v:speed': SPEEDN[S.speedi] };      /* the shape, angle, circuits and voice show in their own menus */
     key = ''; for (k in st) { key += st[k] + '|'; }
     if (key === legLast) { return; }
     legLast = key;
@@ -2555,6 +2645,12 @@ function changed() {      /* the settings changed in More, or by its keys, and n
       if (F.trail === 3) { F.tx = null; }      /* begun afresh: a ground newly given trails remembers no way yet */
       say(F.trail ? 'Trails: the ground remembers which way the dots went, fading over about ' + trailSecs(F.trail) + ' seconds. A dot passing a place is turned a little toward the way the ones before it went there.' : 'No trails: the ground keeps no way.', 4200);
     }
+    else if (k === '#') {      /* walls (21 December): the window's edges as walls, or joined up again, as the page opens */
+      WALLS = WALLS ? 0 : 1;
+      say(WALLS ? 'Walls: the window\'s edges are walls now. A dot that comes to one turns back, and nothing reaches across.' : 'No walls: the edges join up again. A dot that leaves by one side comes back at the opposite side.', 4200);
+      if (S.follow >= 0 || S.zoom > 1) { clearTrails(); }      /* zoomed in or riding along, what is drawn past an edge changes */
+      if (S.paused) { paint(); }
+    }
     else if (k === 'u' || k === 'U') {
       S.land = !S.land;
       if (S.land && !(S.landOf >= 0 && S.landOf < F.n)) {
@@ -2562,6 +2658,7 @@ function changed() {      /* the settings changed in More, or by its keys, and n
         for (i = 0; i < F.n; i++) {
           dx = F.x[i] - ptr.x; if (dx > F.w / 2) { dx -= F.w; } else if (dx < -F.w / 2) { dx += F.w; }
           dy = F.y[i] - ptr.y; if (dy > F.h / 2) { dy -= F.h; } else if (dy < -F.h / 2) { dy += F.h; }
+          if (WALLS) { dx = F.x[i] - ptr.x; dy = F.y[i] - ptr.y; }      /* walls (21 December): not the short way round, across an edge */
           d = dx * dx + dy * dy; if (d < best) { best = d; S.landOf = i; }
         }
       }
@@ -2604,6 +2701,7 @@ function changed() {      /* the settings changed in More, or by its keys, and n
         for (i = 0; i < F.n; i++) {
           dx = F.x[i] - ptr.x; if (dx > F.w / 2) { dx -= F.w; } else if (dx < -F.w / 2) { dx += F.w; }
           dy = F.y[i] - ptr.y; if (dy > F.h / 2) { dy -= F.h; } else if (dy < -F.h / 2) { dy += F.h; }
+          if (WALLS) { dx = F.x[i] - ptr.x; dy = F.y[i] - ptr.y; }      /* walls (21 December): not the short way round, across an edge */
           d = dx * dx + dy * dy; if (d < best) { best = d; S.follow = i; }
         }
         clearTrails(); say('Riding along with the ringed dot: it stays still, and everything else moves round it. Press ' + keyName('V', 'Ride along') + ' to come back.', 5000);
